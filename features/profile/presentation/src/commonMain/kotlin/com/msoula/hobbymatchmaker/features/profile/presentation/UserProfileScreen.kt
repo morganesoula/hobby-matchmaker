@@ -27,31 +27,14 @@ import com.msoula.hobbymatchmaker.core.design.Res
 import com.msoula.hobbymatchmaker.core.design.atoms.ErrorStateScreen
 import com.msoula.hobbymatchmaker.core.design.atoms.ProfileLoadingScreen
 import com.msoula.hobbymatchmaker.core.design.edit_profile_basic_information_requirements_no_number
-import com.msoula.hobbymatchmaker.core.design.guest_build_circle_feature_description
-import com.msoula.hobbymatchmaker.core.design.guest_build_circle_feature_title
-import com.msoula.hobbymatchmaker.core.design.guest_discover_feature_description
-import com.msoula.hobbymatchmaker.core.design.guest_discover_feature_title
-import com.msoula.hobbymatchmaker.core.design.guest_header_description
-import com.msoula.hobbymatchmaker.core.design.guest_header_title
-import com.msoula.hobbymatchmaker.core.design.guest_redirect_description
-import com.msoula.hobbymatchmaker.core.design.guest_redirect_sign_up_button_text
-import com.msoula.hobbymatchmaker.core.design.guest_redirect_title
-import com.msoula.hobbymatchmaker.core.design.guest_share_interests_feature_description
-import com.msoula.hobbymatchmaker.core.design.guest_share_interests_feature_title
-import com.msoula.hobbymatchmaker.core.design.icons.BootstrapPerson
-import com.msoula.hobbymatchmaker.core.design.icons.HeroiconsSparkles
-import com.msoula.hobbymatchmaker.core.design.icons.LucideFilm
 import com.msoula.hobbymatchmaker.core.design.models.ProfileHeaderUiModel
 import com.msoula.hobbymatchmaker.core.design.molecules.BackNavigationTopBar
 import com.msoula.hobbymatchmaker.core.design.molecules.EditProfileTopBar
-import com.msoula.hobbymatchmaker.core.design.molecules.FeatureProfileCard
-import com.msoula.hobbymatchmaker.core.design.molecules.FeatureProfileCardWithButton
 import com.msoula.hobbymatchmaker.core.design.molecules.ValidationRequirement
 import com.msoula.hobbymatchmaker.core.design.edit_profile_basic_information_requirements_not_empty
 import com.msoula.hobbymatchmaker.core.design.organisms.AuthentifiedProfileHeader
 import com.msoula.hobbymatchmaker.core.design.organisms.DiscardChangesDialog
 import com.msoula.hobbymatchmaker.core.design.organisms.GenericProfileBackground
-import com.msoula.hobbymatchmaker.core.design.organisms.GuestProfileHeader
 import com.msoula.hobbymatchmaker.core.design.organisms.ProfileEditInformationForm
 import com.msoula.hobbymatchmaker.core.design.organisms.ProfileEditInterestsForm
 import com.msoula.hobbymatchmaker.core.design.organisms.ProfileEditProfilePicture
@@ -64,7 +47,7 @@ import com.msoula.hobbymatchmaker.core.design.util.rememberShareText
 import org.jetbrains.compose.resources.getString
 import com.msoula.hobbymatchmaker.core.design.templates.CompleteProfileLayout
 import com.msoula.hobbymatchmaker.core.design.templates.EditableProfileLayout
-import com.msoula.hobbymatchmaker.core.design.templates.GuestProfileLayout
+import com.msoula.hobbymatchmaker.core.design.templates.GuestSignUpPrompt
 import com.msoula.hobbymatchmaker.core.design.util.NavigationDestination
 import com.msoula.hobbymatchmaker.core.design.util.PlatformBackHandler
 import com.msoula.hobbymatchmaker.core.design.util.RetryPolicy
@@ -314,43 +297,8 @@ fun UserProfileContent(
                 GenericProfileBackground(
                     padding = padding
                 ) {
-                    GuestProfileLayout(
-                        guestHeader = {
-                            GuestProfileHeader(
-                                icon = LucideFilm,
-                                titleHeader = stringResource(Res.string.guest_header_title),
-                                descriptionHeader = stringResource(Res.string.guest_header_description),
-                            )
-                        },
-                        guestDiscoverFeature = {
-                            FeatureProfileCard(
-                                icon = LucideFilm,
-                                titleFeature = stringResource(Res.string.guest_discover_feature_title),
-                                descriptionFeature = stringResource(Res.string.guest_discover_feature_description)
-                            )
-                        },
-                        guestBuildCircleFeature = {
-                            FeatureProfileCard(
-                                icon = BootstrapPerson,
-                                titleFeature = stringResource(Res.string.guest_build_circle_feature_title),
-                                descriptionFeature = stringResource(Res.string.guest_build_circle_feature_description)
-                            )
-                        },
-                        guestSharedInterestsFeature = {
-                            FeatureProfileCard(
-                                icon = HeroiconsSparkles,
-                                titleFeature = stringResource(Res.string.guest_share_interests_feature_title),
-                                descriptionFeature = stringResource(Res.string.guest_share_interests_feature_description)
-                            )
-                        },
-                        guestRedirectFeature = {
-                            FeatureProfileCardWithButton(
-                                titleFeature = stringResource(Res.string.guest_redirect_title),
-                                descriptionFeature = stringResource(Res.string.guest_redirect_description),
-                                buttonText = stringResource(Res.string.guest_redirect_sign_up_button_text),
-                                onClick = { userProfileActions.onNavigate(NavigationDestination.SignUp) }
-                            )
-                        }
+                    GuestSignUpPrompt(
+                        onSignUp = { userProfileActions.onNavigate(NavigationDestination.SignUp) }
                     )
                 }
             }

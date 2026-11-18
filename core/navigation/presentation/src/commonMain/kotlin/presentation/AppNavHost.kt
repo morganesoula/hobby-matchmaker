@@ -60,6 +60,7 @@ import com.msoula.hobbymatchmaker.features.profile.presentation.UserProfileViewM
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileActions
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileState
 import com.msoula.hobbymatchmaker.features.social.presentation.SocialContent
+import com.msoula.hobbymatchmaker.features.social.presentation.SocialGuestContent
 import com.msoula.hobbymatchmaker.features.social.presentation.SocialViewModel
 import com.msoula.hobbymatchmaker.core.design.util.UiState
 import com.msoula.hobbymatchmaker.features.social.presentation.models.InviteStatusUiModel
@@ -410,6 +411,15 @@ fun AppNavHost(
         }
 
         composable<Social> {
+            val isGuest by socialViewModel.isGuest.collectAsStateWithLifecycle()
+            if (isGuest) {
+                SocialGuestContent(
+                    onBack = { nav.popBackStack() },
+                    onSignUp = { navCallbacks.navigateAndClearToAuth() }
+                )
+                return@composable
+            }
+
             val circleMembers by socialViewModel.circleMembers.collectAsStateWithLifecycle()
             val sentInvites by socialViewModel.sentInvites.collectAsStateWithLifecycle()
             val busyInviteIds by socialViewModel.busyInviteIds.collectAsStateWithLifecycle()

@@ -89,6 +89,11 @@ class SocialViewModel(
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
+    // Guests have no social circle: the screen shows a sign-up prompt instead
+    val isGuest: StateFlow<Boolean> = sessionState
+        .map { it is SessionState.Guest }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
     private val currentUserUid: String?
         get() = (sessionState.value as? SessionState.Authenticated)?.uid
 
