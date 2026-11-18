@@ -559,6 +559,7 @@ fun MainScaffold(
                 val hubViewModel: HubViewModel = koinViewModel()
                 val hubFavoriteMoviesState by hubViewModel.hubFavoriteMoviesState.collectAsStateWithLifecycle()
                 val hubRecentMatchesState by hubViewModel.hubRecentMatchesState.collectAsStateWithLifecycle()
+                val isGuest by hubViewModel.isGuest.collectAsStateWithLifecycle()
                 val showRecentMatchDetail by hubViewModel.showRecentMatchDetail.collectAsStateWithLifecycle()
                 val selectedMatch by hubViewModel.selectedMatch.collectAsStateWithLifecycle()
                 val selectedMatchMoviesState by hubViewModel.selectedMatchMoviesState.collectAsStateWithLifecycle()
@@ -566,6 +567,7 @@ fun MainScaffold(
                 HubContent(
                     hubFavoriteMovies = hubFavoriteMoviesState,
                     hubRecentMatches = hubRecentMatchesState,
+                    isGuest = isGuest,
                     showRecentMatchDetail = showRecentMatchDetail,
                     observeFavoriteMovies = { hubViewModel.retryObservation(HubSection.FAVORITE_MOVIES) },
                     getRecentMatches = { hubViewModel.retryObservation(HubSection.RECENT_MATCHES) },
@@ -574,6 +576,7 @@ fun MainScaffold(
                     navigateToMoviesScreen = { navigateToTab(Movies) },
                     navigateToMovieDetail = { navCallbacks.navigateToMovieDetailFromMoviesOrHub(it) },
                     navigateToSocialScreen = { navCallbacks.navigateToSocialFromHub() },
+                    navigateToSignUp = { navCallbacks.navigateAndClearToAuth() },
                     selectedMatch = selectedMatch,
                     selectedMatchMoviesState = selectedMatchMoviesState
                 )

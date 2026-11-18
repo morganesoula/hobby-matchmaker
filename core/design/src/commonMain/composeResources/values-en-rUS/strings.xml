@@ -67,6 +67,9 @@
     <string name="hub_recent_matches_no_data_title">No match yet?</string>
     <string name="hub_recent_matches_no_data_txt">Invite your friends to see what movies you both have in common.</string>
     <string name="hub_recent_matches_no_data_btn_txt">Invite friends</string>
+    <string name="hub_recent_matches_guest_title">Want to find matches?</string>
+    <string name="hub_recent_matches_guest_txt">Create an account to invite your friends and discover the movies you share.</string>
+    <string name="hub_recent_matches_guest_btn_txt">Create an account</string>
     <string name="hub_recent_matches_common_movies_title">Common Movies</string>
     <string name="hub_recent_matches_common_movies_no_data_txt">No common movies found yet.</string>
     <string name="hub_favorite_movies_title">My Favorite Movies</string>
@@ -189,12 +192,12 @@
     <string name="profile_sync_failed">Saved on this device, but not online. Try again later.</string>
     <string name="edit_profile_basic_information_requirements_not_empty">Name can't be empty</string>
     <string name="edit_profile_save_button_title">Save</string>
-    <string name="edit_profile_basic_information_bio_title">Bio</string>
-
-    <!-- SOCIAL -->
     <string name="edit_profile_basic_information_name_title">Name</string>
     <string name="edit_profile_basic_information_requirements_title">Requirements:</string>
     <string name="edit_profile_basic_information_requirements_no_number">No numbers allowed</string>
+    <string name="edit_profile_basic_information_bio_title">Bio</string>
+
+    <!-- SOCIAL -->
     <string name="social_received_requests_accept_button_text">Accept</string>
     <string name="social_received_requests_decline_button_text">Decline</string>
     <string name="social_received_requests_no_data_title">No invitations received</string>
@@ -309,7 +312,7 @@
     <string name="settings_support_section">Support and community</string>
     <string name="settings_report_description">Report a bug or a data issue</string>
     <string name="settings_privacy_title">Privacy policy</string>
-</resources>
     <string name="settings_privacy_description">How your data is used</string>
     <string name="settings_account_section">Account actions</string>
     <string name="settings_version">HobbyMatchMaker v%1$s • Build %2$s</string>
+</resources>

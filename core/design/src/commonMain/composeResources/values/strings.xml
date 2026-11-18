@@ -67,6 +67,9 @@
     <string name="hub_recent_matches_no_data_title">Pas encore de matchs ?</string>
     <string name="hub_recent_matches_no_data_txt">Invitez des amis pour voir vos films communs ici.</string>
     <string name="hub_recent_matches_no_data_btn_txt">Inviter des amis</string>
+    <string name="hub_recent_matches_guest_title">Envie de trouver des matchs ?</string>
+    <string name="hub_recent_matches_guest_txt">Créez un compte pour inviter vos amis et découvrir vos films en commun.</string>
+    <string name="hub_recent_matches_guest_btn_txt">Créer un compte</string>
     <string name="hub_favorite_movies_title">Mes Films Favoris</string>
     <string name="hub_favorite_movies_subtitle">Tapez sur un film "Match" pour savoir qui l'a aussi aimé</string>
     <string name="hub_favorite_movies_shared_tag">MATCH</string>
@@ -188,12 +191,12 @@
     <string name="profile_sync_failed">Enregistré sur cet appareil, mais pas en ligne. Réessaie plus tard.</string>
     <string name="edit_profile_basic_information_requirements_not_empty">Le nom ne peut pas être vide</string>
     <string name="edit_profile_save_button_title">Enregistrer</string>
-    <string name="edit_profile_basic_information_bio_title">Bio</string>
-
-    <!-- SOCIAL -->
     <string name="edit_profile_basic_information_requirements_title">Condition:</string>
     <string name="edit_profile_basic_information_requirements_no_number">Pas de nombre autorisé</string>
     <string name="edit_profile_basic_information_name_title">Nom</string>
+    <string name="edit_profile_basic_information_bio_title">Bio</string>
+
+    <!-- SOCIAL -->
     <string name="social_received_requests_accept_button_text">Accepter</string>
     <string name="social_received_requests_decline_button_text">Refuser</string>
     <string name="social_received_requests_no_data_title">Aucune invitation reçue</string>
@@ -308,7 +311,7 @@
     <string name="settings_support_section">Support et communauté</string>
     <string name="settings_report_description">Signalez un bug ou un problème de données</string>
     <string name="settings_privacy_title">Politique de confidentialité</string>
-</resources>
     <string name="settings_privacy_description">Comment vos données sont utilisées</string>
     <string name="settings_account_section">Actions du compte</string>
     <string name="settings_version">HobbyMatchMaker v%1$s • Build %2$s</string>
+</resources>

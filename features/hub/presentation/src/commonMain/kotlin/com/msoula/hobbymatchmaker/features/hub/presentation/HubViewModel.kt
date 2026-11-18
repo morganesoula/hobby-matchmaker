@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -47,6 +49,9 @@ class HubViewModel(
 
     val hubRecentMatchesState: StateFlow<UiState<ImmutableList<ProfileSocialMember>>>
         field = MutableStateFlow<UiState<ImmutableList<ProfileSocialMember>>>(UiState.Loading)
+
+    val isGuest: StateFlow<Boolean>
+        field = MutableStateFlow<Boolean>(false)
 
     private val favoriteMoviesRetryTrigger = MutableStateFlow(0)
     private val recentMatchesRetryTrigger = MutableStateFlow(0)
@@ -101,8 +106,17 @@ class HubViewModel(
     }
 
     private fun observeRecentMatches() {
-        recentMatchesRetryTrigger
-            .flatMapLatest { hubInteractor.observeMatchedFriends() }
+        combine(hubInteractor.observeIsGuest(), recentMatchesRetryTrigger) { guest, _ -> guest }
+            .flatMapLatest { guest ->
+                isGuest.update { guest }
+                if (guest) {
+                    // Nothing to observe: the section shows its guest prompt
+                    hubRecentMatchesState.update { UiState.Empty }
+                    emptyFlow()
+                } else {
+                    hubInteractor.observeMatchedFriends()
+                }
+            }
             .onEach { result ->
                 hubRecentMatchesState.update {
                     when (result) {

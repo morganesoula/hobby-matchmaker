@@ -28,6 +28,7 @@ import kotlinx.collections.immutable.persistentListOf
 fun HubContent(
     hubFavoriteMovies: UiState<ImmutableList<MovieCarouselItem>>,
     hubRecentMatches: UiState<ImmutableList<ProfileSocialMember>>,
+    isGuest: Boolean,
     showRecentMatchDetail: Boolean,
     observeFavoriteMovies: () -> Unit,
     getRecentMatches: () -> Unit,
@@ -36,6 +37,7 @@ fun HubContent(
     navigateToMoviesScreen: () -> Unit,
     navigateToMovieDetail: (movieId: Long) -> Unit,
     navigateToSocialScreen: () -> Unit,
+    navigateToSignUp: () -> Unit,
     selectedMatch: ProfileSocialMember?,
     selectedMatchMoviesState: UiState<ImmutableList<MovieCarouselItem>>
 ) {
@@ -46,7 +48,11 @@ fun HubContent(
                 StateContainer(
                     state = hubRecentMatches,
                     onEmpty = {
-                        HubNoRecentMatchesSection(navigateToSocialScreen = navigateToSocialScreen)
+                        HubNoRecentMatchesSection(
+                            isGuest = isGuest,
+                            navigateToSocialScreen = navigateToSocialScreen,
+                            navigateToSignUp = navigateToSignUp
+                        )
                     },
                     onError = { error, hint ->
                         HubSectionError {
