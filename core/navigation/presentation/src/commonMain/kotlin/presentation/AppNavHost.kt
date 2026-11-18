@@ -51,6 +51,7 @@ import com.msoula.hobbymatchmaker.features.hub.presentation.models.HubSection
 import com.msoula.hobbymatchmaker.features.moviedetail.presentation.MovieDetailContent
 import com.msoula.hobbymatchmaker.features.moviedetail.presentation.MovieDetailViewModel
 import com.msoula.hobbymatchmaker.features.moviedetail.presentation.models.VideoPlayerState
+import com.msoula.hobbymatchmaker.features.movies.presentation.GuestLikesPromptDialog
 import com.msoula.hobbymatchmaker.features.movies.presentation.MovieContent
 import com.msoula.hobbymatchmaker.features.movies.presentation.MovieViewModel
 import com.msoula.hobbymatchmaker.features.profile.presentation.UserProfileContent
@@ -509,6 +510,7 @@ fun MainScaffold(
 
                 val movieState by movieViewModel.movieScreenState.collectAsStateWithLifecycle()
                 val paginationState by movieViewModel.paginationState.collectAsStateWithLifecycle()
+                val guestLikesPrompt by movieViewModel.guestLikesPrompt.collectAsStateWithLifecycle()
 
                 val snackBarHostState = remember { SnackbarHostState() }
 
@@ -542,6 +544,10 @@ fun MainScaffold(
                             else -> {}
                         }
                     }
+                }
+
+                guestLikesPrompt?.let { prompt ->
+                    GuestLikesPromptDialog(prompt = prompt, onEvent = movieViewModel::onEvent)
                 }
 
                 MovieContent(

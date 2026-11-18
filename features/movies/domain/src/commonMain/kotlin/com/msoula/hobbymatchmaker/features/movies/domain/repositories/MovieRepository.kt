@@ -31,6 +31,8 @@ interface MovieRepository {
     ): AppResult<PaginationInfoDomainModel, AppError>
 
     suspend fun isSynopsisMovieAvailable(movieId: Long): AppResult<Boolean, AppError>
+    suspend fun addFavoritesRemote(uid: String, ids: List<Long>): AppResult<Unit, AppError>
+    suspend fun clearLocalFavorites(): AppResult<Unit, AppError>
     suspend fun getFavoriteLocalMovieIds(): AppResult<List<Long>, AppError>
     suspend fun syncUserFavoritesRemote(
         uid: String,

@@ -33,6 +33,7 @@ interface MovieDAO {
     )
 
     suspend fun updateMovieFavorite(movieId: Long, isFavorite: Long)
+    suspend fun resetAllFavorites()
     suspend fun updateMovieVideoKey(movieId: Long, videoKey: String)
 
     fun observeMovies(): Flow<List<Movie>>

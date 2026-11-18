@@ -210,6 +210,10 @@ class MovieDAOImpl(
         )
     }
 
+    override suspend fun resetAllFavorites() {
+        database.hmm_databaseQueries.resetAllMovieFavorites()
+    }
+
     override suspend fun updateMovieVideoKey(movieId: Long, videoKey: String) {
         database.hmm_databaseQueries.updateMovieWithVideoKey(videoKey, movieId)
     }

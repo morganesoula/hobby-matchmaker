@@ -1,6 +1,8 @@
 package com.msoula.hobbymatchmaker.features.movies.domain.di
 
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.CheckMovieSynopsisValueUseCase
+import com.msoula.hobbymatchmaker.features.movies.domain.useCases.DiscardGuestLikesUseCase
+import com.msoula.hobbymatchmaker.features.movies.domain.useCases.KeepGuestLikesUseCase
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.LoadMoreMoviesUseCase
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ObserveAllMoviesUseCase
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ObserveFavoriteMoviesUseCase
@@ -24,4 +26,6 @@ val featuresModuleMovieDomain = module {
     factoryOf(::ObserveLikedMoviesIdsUseCase)
     factoryOf(::ObserveLikedMoviesCountUseCase)
     factoryOf(::ObserveFavoriteMoviesUseCase)
+    factoryOf(::KeepGuestLikesUseCase)
+    factoryOf(::DiscardGuestLikesUseCase)
 }

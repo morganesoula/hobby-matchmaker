@@ -22,6 +22,7 @@ import com.msoula.hobbymatchmaker.core.design.util.UiEvent
 import com.msoula.hobbymatchmaker.core.design.util.UiState
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ObserveAllMoviesSuccess
 import com.msoula.hobbymatchmaker.features.movies.presentation.mappers.toMovieUiModel
+import com.msoula.hobbymatchmaker.features.movies.presentation.models.GuestLikesPromptUiModel
 import com.msoula.hobbymatchmaker.features.movies.presentation.models.MovieEventModel
 import com.msoula.hobbymatchmaker.features.movies.presentation.models.MovieUiModel
 import com.msoula.hobbymatchmaker.features.movies.presentation.models.PaginationStateModel
@@ -33,7 +34,11 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,10 +63,47 @@ class MovieViewModel(
     val paginationState: StateFlow<PaginationStateModel>
         field = MutableStateFlow<PaginationStateModel>(PaginationStateModel.Initial)
 
+    private val isResolvingGuestLikes = MutableStateFlow(false)
+
+    // Only asked when the user came from a guest session AND still has likes made on this device
+    val guestLikesPrompt: StateFlow<GuestLikesPromptUiModel?> = combine(
+        userActionOrchestrator.observeGuestLikesDecisionPending(),
+        userActionOrchestrator.observeLikedMoviesCount(),
+        isResolvingGuestLikes
+    ) { pending, count, resolving ->
+        if (pending && count > 0) GuestLikesPromptUiModel(count.toInt(), resolving) else null
+    }.stateIn(scope, SharingStarted.Eagerly, null)
+
     init {
         observeMovies()
+        closeGuestLikesQuestionWhenNothingToAsk()
         scope.launch {
             checkAndRefreshIfStale()
+        }
+    }
+
+    // A guest who liked nothing has nothing to keep: close the question silently
+    private fun closeGuestLikesQuestionWhenNothingToAsk() {
+        scope.launch {
+            combine(
+                userActionOrchestrator.observeGuestLikesDecisionPending(),
+                userActionOrchestrator.observeLikedMoviesCount()
+            ) { pending, count -> pending && count == 0L }
+                .filter { it }
+                .collect { userActionOrchestrator.resolveGuestLikesDecision() }
+        }
+    }
+
+    private suspend fun resolveGuestLikes(keep: Boolean) {
+        if (isResolvingGuestLikes.value) return
+        isResolvingGuestLikes.value = true
+
+        val result = if (keep) userActionOrchestrator.keepGuestLikes() else userActionOrchestrator.discardGuestLikes()
+        isResolvingGuestLikes.value = false
+
+        // On failure (offline...) the question stays so the user can try again or let them go
+        result.onFailure { error ->
+            eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error)))
         }
     }
 
@@ -133,6 +175,8 @@ class MovieViewModel(
             is MovieEventModel.OnCardDoubleTap -> scope.launch { toggleFavorite(event.movie.id) }
             is MovieEventModel.OnCardSingleTap -> scope.launch { handleSingleTap(event.movieId) }
             is MovieEventModel.RetryMovies -> observeMovies()
+            is MovieEventModel.OnKeepGuestLikes -> scope.launch { resolveGuestLikes(keep = true) }
+            is MovieEventModel.OnDiscardGuestLikes -> scope.launch { resolveGuestLikes(keep = false) }
         }
     }
 

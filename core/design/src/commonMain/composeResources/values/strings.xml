@@ -70,6 +70,10 @@
     <string name="hub_recent_matches_guest_title">Envie de trouver des matchs ?</string>
     <string name="hub_recent_matches_guest_txt">Créez un compte pour inviter vos amis et découvrir vos films en commun.</string>
     <string name="hub_recent_matches_guest_btn_txt">Créer un compte</string>
+    <string name="guest_likes_prompt_title">Garder vos favoris ?</string>
+    <string name="guest_likes_prompt_message">Vous avez %1$d favori(s) enregistré(s) en tant qu'invité. Voulez-vous les ajouter à votre compte ?</string>
+    <string name="guest_likes_prompt_keep">Les garder</string>
+    <string name="guest_likes_prompt_discard">Non merci</string>
     <string name="hub_favorite_movies_title">Mes Films Favoris</string>
     <string name="hub_favorite_movies_subtitle">Tapez sur un film "Match" pour savoir qui l'a aussi aimé</string>
     <string name="hub_favorite_movies_shared_tag">MATCH</string>

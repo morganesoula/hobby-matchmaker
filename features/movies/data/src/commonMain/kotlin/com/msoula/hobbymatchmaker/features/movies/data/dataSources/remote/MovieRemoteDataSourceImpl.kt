@@ -71,6 +71,17 @@ class MovieRemoteDataSourceImpl(
                 .set(mapOf("movies" to ids), merge = true)
         }
 
+    override suspend fun addUserFavoriteMovies(
+        uid: String,
+        ids: List<Long>
+    ): AppResult<Unit, AppError> =
+        safeNetworkCall(connectivityChecker) {
+            firestore
+                .collection(FirestoreUsersCollection)
+                .document(uid)
+                .set(mapOf("movies" to FieldValue.arrayUnion(*ids.toTypedArray())), merge = true)
+        }
+
     private suspend fun fetchMoviesByPage(
         language: String,
         page: Int

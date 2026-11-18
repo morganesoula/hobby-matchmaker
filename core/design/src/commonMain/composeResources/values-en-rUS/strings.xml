@@ -70,6 +70,10 @@
     <string name="hub_recent_matches_guest_title">Want to find matches?</string>
     <string name="hub_recent_matches_guest_txt">Create an account to invite your friends and discover the movies you share.</string>
     <string name="hub_recent_matches_guest_btn_txt">Create an account</string>
+    <string name="guest_likes_prompt_title">Keep your favorites?</string>
+    <string name="guest_likes_prompt_message">You saved %1$d favorite(s) as a guest. Do you want to add them to your account?</string>
+    <string name="guest_likes_prompt_keep">Keep them</string>
+    <string name="guest_likes_prompt_discard">No thanks</string>
     <string name="hub_recent_matches_common_movies_title">Common Movies</string>
     <string name="hub_recent_matches_common_movies_no_data_txt">No common movies found yet.</string>
     <string name="hub_favorite_movies_title">My Favorite Movies</string>

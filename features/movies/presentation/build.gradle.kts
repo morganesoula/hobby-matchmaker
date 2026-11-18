@@ -22,6 +22,7 @@ kotlin {
             implementation(project(Modules.COMMON))
             implementation(project(Modules.DESIGN))
             implementation(project(Modules.MOVIE_DOMAIN))
+            implementation(project(Modules.SESSION_DOMAIN))
             implementation(project(Modules.SOCIAL_DOMAIN))
         }
 

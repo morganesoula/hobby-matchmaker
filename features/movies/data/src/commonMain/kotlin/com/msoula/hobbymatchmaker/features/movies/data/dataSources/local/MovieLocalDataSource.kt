@@ -25,5 +25,6 @@ interface MovieLocalDataSource {
     suspend fun upsertAll(movies: List<MovieLocalDataModel>): AppResult<Unit, AppError>
     suspend fun isMovieSynopsisAvailable(movieId: Long): AppResult<Boolean, AppError>
     suspend fun getFavoriteLocalMovieIds(): AppResult<List<Long>, AppError>
+    suspend fun clearAllFavorites(): AppResult<Unit, AppError>
     fun observeFavoriteMovies(): Flow<List<FavoriteMovieLocalDataModel>>
 }

@@ -350,6 +350,12 @@ UPDATE movie SET
     isSeen = 0,
     favoritedAt = NULL;
 
+resetAllMovieFavorites:
+UPDATE movie SET
+    isFavorite = 0,
+    favoritedAt = NULL
+WHERE isFavorite = 1;
+
 
 CREATE INDEX IF NOT EXISTS movie_is_favorite ON movie(isFavorite);
 CREATE INDEX IF NOT EXISTS idx_user_profile_uid ON user_profile(uid);
