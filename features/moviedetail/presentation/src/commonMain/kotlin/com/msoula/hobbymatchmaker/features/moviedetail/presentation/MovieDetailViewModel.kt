@@ -127,6 +127,9 @@ class MovieDetailViewModel(
 
         interactor.toggleFavorite(movieId, newFavoriteState)
             .onSuccess { uid ->
+                // Guest: saved on the device only, nothing to share or match
+                if (uid == null) return@onSuccess
+
                 scope.launch {
                     syncFavoriteToCircleUseCase(uid, movieId, newFavoriteState)
                 }

@@ -20,20 +20,19 @@ class MovieUserActionOrchestrator(
     private val getUserAvatarUrlUseCase: GetUserAvatarUrlUseCase,
     private val syncFavoriteToCircleUseCase: SyncFavoriteToCircleUseCase
 ) {
+    /**
+     * Returns the signed-in uid, or null for a guest: the like is then saved on the device only
+     * (a blank uid skips the remote write), with no circle sync and no match check.
+     */
     suspend fun toggleFavoriteAndGetUid(
         movieId: Long,
         isFavorite: Boolean
-    ): AppResult<String, AppError> {
+    ): AppResult<String?, AppError> {
         return when (val authResult = fetchFirebaseUserInfo()) {
             is AppResult.Failure -> AppResult.Failure(authResult.error)
             is AppResult.Success -> {
-                val uid = when (val state = authResult.data) {
-                    is AuthState.Authenticated -> state.user.uid
-                    AuthState.SignedOut -> return AppResult.Failure(
-                        AppError.Authentication.InvalidCredentials
-                    )
-                }
-                setMovieFavoriteUseCase(uid, movieId, isFavorite).mapSuccess { uid }
+                val uid = (authResult.data as? AuthState.Authenticated)?.user?.uid
+                setMovieFavoriteUseCase(uid.orEmpty(), movieId, isFavorite).mapSuccess { uid }
             }
         }
     }

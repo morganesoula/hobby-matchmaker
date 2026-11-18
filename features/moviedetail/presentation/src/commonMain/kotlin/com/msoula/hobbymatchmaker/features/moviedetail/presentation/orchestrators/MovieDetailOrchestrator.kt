@@ -45,18 +45,14 @@ class MovieDetailOrchestrator(
         language: String
     ) = fetchMovieTrailerUseCase(movieId, language).mapSuccess { it.videoURI }
 
-    suspend fun toggleFavorite(movieId: Long, isFavorite: Boolean): AppResult<String, AppError> {
+    /** Returns the signed-in uid, or null for a guest: the like is then saved on the device only. */
+    suspend fun toggleFavorite(movieId: Long, isFavorite: Boolean): AppResult<String?, AppError> {
         return when (val authResult = fetchFirebaseUserInfo()) {
             is AppResult.Failure -> AppResult.Failure(authResult.error)
             is AppResult.Success -> {
-                val uid = when (val state = authResult.data) {
-                    is AuthState.Authenticated -> state.user.uid
-                    AuthState.SignedOut -> return AppResult.Failure(
-                        AppError.Authentication.InvalidCredentials
-                    )
-                }
+                val uid = (authResult.data as? AuthState.Authenticated)?.user?.uid
 
-                when (val favoriteResult = setMovieFavoriteUseCase(uid, movieId, isFavorite)) {
+                when (val favoriteResult = setMovieFavoriteUseCase(uid.orEmpty(), movieId, isFavorite)) {
                     is AppResult.Failure -> AppResult.Failure(favoriteResult.error)
                     is AppResult.Success -> AppResult.Success(uid)
                 }

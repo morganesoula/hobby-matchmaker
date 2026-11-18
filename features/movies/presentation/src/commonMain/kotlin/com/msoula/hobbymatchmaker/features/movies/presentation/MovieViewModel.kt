@@ -149,6 +149,9 @@ class MovieViewModel(
 
         userActionOrchestrator.toggleFavoriteAndGetUid(movieId, newFavoriteState)
             .onSuccess { uid ->
+                // Guest: saved on the device only, nothing to share or match
+                if (uid == null) return@onSuccess
+
                 scope.launch {
                     userActionOrchestrator.syncFavoriteToCircle(
                         uid,
