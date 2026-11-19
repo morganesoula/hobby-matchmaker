@@ -60,17 +60,18 @@ class MovieRemoteDataSourceImpl(
         }
     }
 
-    override suspend fun setUserFavoriteMovies(
-        uid: String,
-        ids: List<Long>
-    ): AppResult<Unit, AppError> =
+    override suspend fun getUserFavoriteMovies(uid: String): AppResult<List<Long>, AppError> =
         safeNetworkCall(connectivityChecker) {
-            firestore
+            val snapshot = firestore
                 .collection(FirestoreUsersCollection)
                 .document(uid)
-                .set(mapOf("movies" to ids), merge = true)
+                .get()
+
+            if (snapshot.exists) snapshot.get<List<Long>?>("movies").orEmpty() else emptyList()
         }
 
+    // arrayUnion only takes varargs
+    @Suppress("SpreadOperator")
     override suspend fun addUserFavoriteMovies(
         uid: String,
         ids: List<Long>

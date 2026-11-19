@@ -14,8 +14,6 @@ import com.msoula.hobbymatchmaker.core.session.domain.useCases.ClearCurrentUserP
 import com.msoula.hobbymatchmaker.core.session.domain.useCases.ObserveIsConnectedUseCase
 import com.msoula.hobbymatchmaker.core.session.domain.useCases.RemoveLegacyUserEmailUseCase
 import com.msoula.hobbymatchmaker.core.splashscreen.presentation.model.SplashUiState
-import com.msoula.hobbymatchmaker.core.session.domain.useCases.ObserveGuestLikesDecisionPendingUseCase
-import com.msoula.hobbymatchmaker.features.movies.domain.useCases.SyncLocalFavoritesToCloudUseCase
 import com.msoula.hobbymatchmaker.features.profile.domain.useCases.HydrateUserProfileUseCase
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -32,12 +30,8 @@ class SplashViewModel(
     private val clearCurrentUserProfileUuidUseCase: ClearCurrentUserProfileUuidUseCase,
     private val hydrateUserProfileUseCase: HydrateUserProfileUseCase,
     private val removeLegacyUserEmailUseCase: RemoveLegacyUserEmailUseCase,
-    syncLocalFavoritesToCloudUseCase: Lazy<SyncLocalFavoritesToCloudUseCase>,
-    private val defaultErrorMessageMapper: ErrorMessageMapper,
-    private val observeGuestLikesDecisionPendingUseCase: ObserveGuestLikesDecisionPendingUseCase
+    private val defaultErrorMessageMapper: ErrorMessageMapper
 ) : ViewModel() {
-    private val syncLocalFavoritesToCloudUseCase by syncLocalFavoritesToCloudUseCase
-
     val state: StateFlow<SplashUiState>
         field = MutableStateFlow<SplashUiState>(SplashUiState.Loading)
 
@@ -48,15 +42,6 @@ class SplashViewModel(
                 val navigationTarget = if (isLocallyConnected) {
                     val authenticatedUser = fetchAuthenticatedUser()
                     if (authenticatedUser != null) {
-                        launch {
-                            // Guest likes waiting for the user's choice must not be pushed silently
-                            if (observeGuestLikesDecisionPendingUseCase().first()) {
-                                Logger.w("Guest likes decision pending, skip favorites sync")
-                            } else {
-                                runCatching { syncLocalFavoritesToCloudUseCase() }
-                                    .onFailure { Logger.w("Splash sync failed: ${it.message}") }
-                            }
-                        }
                         launch {
                             removeLegacyUserEmailUseCase(authenticatedUser.uid)
                                 .onFailure { Logger.w("Legacy email cleanup failed: $it") }

@@ -6,6 +6,7 @@ import com.msoula.hobbymatchmaker.features.movies.domain.models.PaginationInfoDo
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.LoadMoreMoviesUseCase
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ObserveAllMoviesSuccess
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ObserveAllMoviesUseCase
+import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ReconcileFavoritesUseCase
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.RefreshMoviesUseCase
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ShouldRefreshMoviesUseCase
 import kotlinx.coroutines.flow.Flow
@@ -14,8 +15,11 @@ class MovieCatalogOrchestrator(
     private val observeAllMoviesUseCase: ObserveAllMoviesUseCase,
     private val refreshMoviesUseCase: RefreshMoviesUseCase,
     private val loadMoreMoviesUseCase: LoadMoreMoviesUseCase,
-    private val shouldRefreshMoviesUseCase: ShouldRefreshMoviesUseCase
+    private val shouldRefreshMoviesUseCase: ShouldRefreshMoviesUseCase,
+    private val reconcileFavoritesUseCase: ReconcileFavoritesUseCase
 ) {
+    suspend fun reconcileFavorites() = reconcileFavoritesUseCase()
+
     fun observeMovies(): Flow<AppResult<ObserveAllMoviesSuccess, AppError>> =
         observeAllMoviesUseCase()
 

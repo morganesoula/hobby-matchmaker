@@ -7,6 +7,7 @@ import com.msoula.hobbymatchmaker.features.movies.domain.models.MovieDomainModel
 import com.msoula.hobbymatchmaker.features.movies.domain.models.PaginationInfoDomainModel
 import kotlinx.coroutines.flow.Flow
 
+@Suppress("TooManyFunctions")
 interface MovieRepository {
     fun observeMovies(): Flow<List<MovieDomainModel>>
     fun observeMoviesLikedCount(): Flow<Long>
@@ -34,10 +35,7 @@ interface MovieRepository {
     suspend fun addFavoritesRemote(uid: String, ids: List<Long>): AppResult<Unit, AppError>
     suspend fun clearLocalFavorites(): AppResult<Unit, AppError>
     suspend fun getFavoriteLocalMovieIds(): AppResult<List<Long>, AppError>
-    suspend fun syncUserFavoritesRemote(
-        uid: String,
-        localIds: List<Long>
-    ): AppResult<Unit, AppError>
+    suspend fun getFavoritesRemote(uid: String): AppResult<List<Long>, AppError>
 
     suspend fun getLastMovieSyncTimestamp(): Long
     fun observeFavoriteMovies(): Flow<List<FavoriteMovieDomainModel>>

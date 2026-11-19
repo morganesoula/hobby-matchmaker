@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -79,6 +80,11 @@ class MovieViewModel(
         closeGuestLikesQuestionWhenNothingToAsk()
         scope.launch {
             checkAndRefreshIfStale()
+            // After the movies are cached (a restored like needs its movie row), and never while a guest's likes
+            // wait for their keep/discard choice, so those likes are neither pushed nor mixed with the account's
+            userActionOrchestrator.observeGuestLikesDecisionPending().first { pending -> !pending }
+            runCatching { catalogOrchestrator.reconcileFavorites() }
+                .onFailure { Logger.w("Favorites reconcile failed: ${it.message}") }
         }
     }
 
