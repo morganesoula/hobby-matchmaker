@@ -4,6 +4,17 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.115887741528-qk5i9qh5te4ui54lk6dd2cgu79u0c51g</string>
+			</array>
+		</dict>
+	</array>
 	<key>FACEBOOK_APPLICATION_ID</key>
 	<string>$(FACEBOOK_APPLICATION_ID)</string>
 	<key>FACEBOOK_CLIENT_TOKEN</key>
