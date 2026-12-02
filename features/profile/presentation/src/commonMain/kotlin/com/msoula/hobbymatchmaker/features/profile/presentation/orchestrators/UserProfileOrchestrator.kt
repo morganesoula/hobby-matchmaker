@@ -41,29 +41,17 @@ class UserProfileOrchestrator(
     @OptIn(ExperimentalTime::class)
     suspend fun saveAvatar(
         uid: String,
-        oldPath: String?,
         newPath: String
     ): AppResult<String, AppError> {
         val fileName = "avatar_${uid}_${Clock.System.now()}.jpg"
         val localPath = imageManager.copyImageToInternalStorage(newPath, fileName)
             ?: return AppResult.Failure(AppError.Storage.WriteFailed)
 
-        return when (val result = uploadAvatarUseCase(uid, localPath)) {
-            is AppResult.Failure -> {
-                Logger.e("Error in savingAvatar: ${result.error}")
-                result
-            }
+        val result = uploadAvatarUseCase(uid, localPath)
+        // The profile keeps the Storage download URL: the local copy was only needed for the upload
+        imageManager.deleteImageFromInternalStorage(localPath)
 
-            is AppResult.Success -> {
-                deleteLocalAvatar(oldPath)
-                AppResult.Success(result.data)
-            }
-        }
-    }
-
-    private fun deleteLocalAvatar(path: String?) {
-        if (path != null && (path.startsWith("/data") || path.contains("/files/avatars"))) {
-            imageManager.deleteImageFromInternalStorage(path)
-        }
+        if (result is AppResult.Failure) Logger.e("Error in savingAvatar: ${result.error}")
+        return result
     }
 }

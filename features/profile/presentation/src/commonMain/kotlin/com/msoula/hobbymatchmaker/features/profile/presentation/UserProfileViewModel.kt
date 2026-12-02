@@ -174,7 +174,7 @@ class UserProfileViewModel(
                 )
 
                 pendingAvatarSource?.let { source ->
-                    when (val upload = userProfileInteractor.saveAvatar(uid, originalProfile.value?.avatarUrl, source)) {
+                    when (val upload = userProfileInteractor.saveAvatar(uid, source)) {
                         is AppResult.Success -> toSave = toSave.copy(avatarUrl = upload.data)
                         is AppResult.Failure -> {
                             // Stay in edit mode: nothing was saved, the user can retry or cancel
