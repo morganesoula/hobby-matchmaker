@@ -29,6 +29,9 @@ sealed interface AppError {
         data object Unknown : Authentication
         data object InvalidCredentials : Authentication
         data object RecentLoginRequired : Authentication
+
+        // The user closed the provider's sign-in sheet: their choice, not an error to show
+        data object Canceled : Authentication
     }
 
     sealed interface Profile : AppError {

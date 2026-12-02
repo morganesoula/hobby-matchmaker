@@ -108,6 +108,10 @@ object DefaultErrorMessageMapper : ErrorMessageMapper {
             Res.string.authentication_recent_login_required
         )
 
+        AppError.Authentication.Canceled -> UIText.Resource(
+            Res.string.request_canceled
+        )
+
         is AppError.Profile -> error.toProfileUIText()
         is AppError.Social -> error.toSocialUIText()
     }
