@@ -2,6 +2,7 @@ package com.msoula.hobbymatchmaker.features.movies.data.dataSources.local.mapper
 
 import com.msoula.hobbymatchmaker.core.database.Movie
 import com.msoula.hobbymatchmaker.core.database.models.FavoriteMovieDataEntity
+import com.msoula.hobbymatchmaker.features.movies.data.dataSources.local.resolveLocalPosterPath
 import com.msoula.hobbymatchmaker.features.movies.data.dataSources.local.models.FavoriteMovieLocalDataModel
 import com.msoula.hobbymatchmaker.features.movies.data.dataSources.local.models.MovieLocalDataModel
 import com.msoula.hobbymatchmaker.features.movies.domain.models.FavoriteMovieDomainModel
@@ -12,7 +13,7 @@ fun Movie.toMovieDataModel(): MovieLocalDataModel =
         id = this.movieId,
         title = this.title ?: MovieLocalDataModel.Initial.title,
         overview = this.synopsis ?: "",
-        localPoster = this.localCoverFilePath ?: MovieLocalDataModel.Initial.localPoster,
+        localPoster = resolveLocalPosterPath(this.localCoverFilePath),
         remotePoster = this.posterFileName ?: MovieLocalDataModel.Initial.remotePoster,
         releaseDate = this.releaseDate ?: "",
         genres = this.genres?.split(",") ?: emptyList(),
@@ -61,9 +62,16 @@ fun FavoriteMovieDataEntity.toFavoriteMovieDataModel(): FavoriteMovieLocalDataMo
     FavoriteMovieLocalDataModel(
         id = this.id,
         title = this.title,
-        posterPath = this.posterLocalPath,
+        posterPath = resolveLocalPosterPath(this.posterLocalPath)
+            ?: remotePosterUrl(this.posterFileName),
         releaseDate = this.releaseDate
     )
+
+private fun remotePosterUrl(posterFileName: String): String = when {
+    posterFileName.startsWith("/") -> "https://image.tmdb.org/t/p/w500$posterFileName"
+    posterFileName.startsWith("http") -> posterFileName
+    else -> ""
+}
 
 fun FavoriteMovieLocalDataModel.toFavoriteMovieDomainModel(): FavoriteMovieDomainModel =
     FavoriteMovieDomainModel(

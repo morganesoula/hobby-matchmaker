@@ -42,6 +42,8 @@ fun Movie.toFavoriteMovieDataEntity(): FavoriteMovieDataEntity =
         title = this.title ?: FavoriteMovieDataEntity.Initial.title,
         posterLocalPath = this.localCoverFilePath
             ?: FavoriteMovieDataEntity.Initial.posterLocalPath,
+        posterFileName = this.posterFileName
+            ?: FavoriteMovieDataEntity.Initial.posterFileName,
         releaseDate = this.releaseDate ?: FavoriteMovieDataEntity.Initial.releaseDate,
         isShared = false
     )

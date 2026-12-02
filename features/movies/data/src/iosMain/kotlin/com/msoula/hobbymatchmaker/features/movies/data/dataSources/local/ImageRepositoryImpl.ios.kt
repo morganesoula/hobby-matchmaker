@@ -103,7 +103,7 @@ class ImageRepositoryImpl(
             val fm = NSFileManager.defaultManager
             val baseDirUrl =
                 fm.URLsForDirectory(NSCachesDirectory, NSUserDomainMask).first() as NSURL
-            val imagesDirUrl = baseDirUrl.URLByAppendingPathComponent("Images", isDirectory = true)
+            val imagesDirUrl = baseDirUrl.URLByAppendingPathComponent(POSTERS_DIRECTORY, isDirectory = true)
 
             imagesDirUrl?.let { dir ->
                 dir.path?.let { path ->

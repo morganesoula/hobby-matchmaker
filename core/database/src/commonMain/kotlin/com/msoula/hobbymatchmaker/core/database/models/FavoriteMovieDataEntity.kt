@@ -4,6 +4,7 @@ data class FavoriteMovieDataEntity(
     val id: Long = 0,
     val title: String = "",
     val posterLocalPath: String = "",
+    val posterFileName: String = "",
     val releaseDate: String = "",
     val isShared: Boolean = false
 ) {
