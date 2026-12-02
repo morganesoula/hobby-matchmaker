@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -190,6 +191,18 @@ fun MovieDetailInformation(
                 .background(brush = scrim)
         )
 
+        // Keeps the status bar and the top buttons readable on bright posters
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent)
+                    )
+                )
+        )
+
         // Main Content
         Column(
             modifier = Modifier
@@ -267,6 +280,7 @@ fun MovieDetailInformation(
         Row(
             modifier = Modifier
                 .wrapContentWidth()
+                .statusBarsPadding()
                 .padding(10.dp)
                 .align(Alignment.TopEnd),
             verticalAlignment = Alignment.CenterVertically
