@@ -1,5 +1,6 @@
 package com.msoula.hobbymatchmaker.core.design.molecules
 
+import com.msoula.hobbymatchmaker.core.design.theme.CustomFontSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -77,7 +78,9 @@ fun MovieCard(
     onDoubleTap: (movieId: Long) -> Unit,
     onSingleTap: (id: Long, overview: String) -> Unit,
     state: LazyListState,
-    index: Int
+    index: Int,
+    // Small card (e.g. phone in landscape): smaller title, rating and heart so the poster stays readable
+    isCompact: Boolean = false
 ) {
     val imageLoader: ImageLoader = koinInject()
 
@@ -149,7 +152,7 @@ fun MovieCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
+                    .height(if (isCompact) 56.dp else 80.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
@@ -164,11 +167,11 @@ fun MovieCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(10.dp)
+                    .padding(if (isCompact) CustomSize.Four else 10.dp)
                     .align(Alignment.TopCenter),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RatingChip(voteAverage = voteAverage)
+                RatingChip(voteAverage = voteAverage, isCompact = isCompact)
                 Spacer(Modifier.weight(1f))
                 FavoriteButton(
                     isFavorite = isFavorite,
@@ -176,20 +179,25 @@ fun MovieCard(
                     onClick = {
                         animateFavorite = true
                         onDoubleTap(movieId)
-                    }
+                    },
+                    isCompact = isCompact
                 )
             }
 
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 18.sp,
+                fontSize = if (isCompact) CustomFontSize.Twelve else 18.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, bottom = 12.dp)
+                    .padding(
+                        start = if (isCompact) CustomSize.Eight else 12.dp,
+                        end = if (isCompact) CustomSize.Eight else 12.dp,
+                        bottom = if (isCompact) CustomSize.Eight else 12.dp
+                    )
             )
 
             if (showBigHeart) {

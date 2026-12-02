@@ -34,7 +34,9 @@ import com.msoula.hobbymatchmaker.core.design.theme.IconSize
 fun FavoriteButton(
     isFavorite: Boolean,
     animateFavorite: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    // Small heart on a small poster: the dark circle hugs the icon instead of filling the whole button
+    isCompact: Boolean = false
 ) {
     val favoriteScale by animateFloatAsState(
         targetValue = if (animateFavorite) 2f else 1f,
@@ -45,17 +47,21 @@ fun FavoriteButton(
         label = "favorite_scale"
     )
 
+    val circle = Modifier.background(color = Color.Black.copy(alpha = 0.3f), shape = CircleShape)
+
     IconButton(
         onClick = onClick,
-        modifier = Modifier
-            .background(color = Color.Black.copy(alpha = 0.3f), shape = CircleShape)
-            .scale(favoriteScale)
+        modifier = (if (isCompact) Modifier else circle).scale(favoriteScale)
     ) {
         Icon(
             imageVector = if (isFavorite) MaterialIconsFavorite else MaterialIconsFavorite_border,
             contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
             tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(IconSize.FortyEight)
+            modifier = if (isCompact) {
+                circle.padding(CustomSize.Four).size(IconSize.TwentyFour)
+            } else {
+                Modifier.size(IconSize.FortyEight)
+            }
         )
     }
 }
@@ -63,7 +69,8 @@ fun FavoriteButton(
 @Composable
 fun RatingChip(
     voteAverage: Double,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isCompact: Boolean = false
 ) {
     Row(
         modifier = modifier
@@ -71,18 +78,19 @@ fun RatingChip(
                 color = Color.Black.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(CustomSize.Sixteen)
             )
-            .padding(CustomSize.Eight),
+            .padding(if (isCompact) CustomSize.Four else CustomSize.Eight),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = VscodeCodiconsStarFull,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(if (isCompact) IconSize.Sixteen else IconSize.TwentyFour)
         )
         Spacer(Modifier.width(CustomSize.Four))
         Text(
             text = voteAverage.formatOneDecimal(),
-            style = MaterialTheme.typography.labelLarge
+            style = if (isCompact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge
         )
     }
 }

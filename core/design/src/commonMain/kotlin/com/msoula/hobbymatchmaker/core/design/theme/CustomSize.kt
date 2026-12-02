@@ -27,6 +27,7 @@ object CustomFontSize {
 
 object CardSize {
     val Width150 = 150.dp
+    val Width200 = 200.dp
     val Width300 = 300.dp
     val Height440 = 440.dp
 }
