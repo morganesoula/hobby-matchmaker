@@ -3,6 +3,15 @@ package com.msoula.hobbymatchmaker.core.navigation.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.padding
+import com.msoula.hobbymatchmaker.core.design.util.isWideWindow
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -482,122 +491,146 @@ fun MainScaffold(
         }
     }
 
+    val isTabSelected: (MainTab) -> Boolean = { tab ->
+        currentDestination?.route?.contains(tab.route::class.simpleName ?: "") == true
+    }
+    // Wide window (landscape...): the tabs move to a side rail so the screens keep their height
+    val isWide = isWideWindow()
+
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                MainTab.entries.forEach { tab ->
-                    val selected = currentDestination
-                        ?.route
-                        ?.contains(tab.route::class.simpleName ?: "") == true
-
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { navigateToTab(tab.route) },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
-                    )
+            if (!isWide) {
+                NavigationBar {
+                    MainTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = isTabSelected(tab),
+                            onClick = { navigateToTab(tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) }
+                        )
+                    }
                 }
             }
         }
     ) { padding ->
-        NavHost(
-            navController = tabNavController,
-            startDestination = Movies,
-            modifier = Modifier.padding(padding)
-        ) {
-            composable<Movies> {
-                val movieViewModel: MovieViewModel = koinViewModel()
-
-                val movieState by movieViewModel.movieScreenState.collectAsStateWithLifecycle()
-                val paginationState by movieViewModel.paginationState.collectAsStateWithLifecycle()
-                val guestLikesPrompt by movieViewModel.guestLikesPrompt.collectAsStateWithLifecycle()
-
-                val snackBarHostState = remember { SnackbarHostState() }
-
-                var matchingAnimationData by remember { mutableStateOf(MatchAnimationData.Empty) }
-
-                var matchAnimVisibility by remember {
-                    mutableStateOf(false)
+        // The NavHost keeps its place in both layouts, so rotating keeps the screens' state
+        Row(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (isWide) {
+                NavigationRail(
+                    containerColor = NavigationBarDefaults.containerColor,
+                    // The scaffold padding already keeps the rail clear of the notch
+                    windowInsets = WindowInsets(0)
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    MainTab.entries.forEach { tab ->
+                        NavigationRailItem(
+                            selected = isTabSelected(tab),
+                            onClick = { navigateToTab(tab.route) },
+                            icon = { Icon(tab.icon, contentDescription = tab.label) },
+                            label = { Text(tab.label) }
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
                 }
+            }
+            NavHost(
+                navController = tabNavController,
+                startDestination = Movies,
+                modifier = Modifier.weight(1f).fillMaxHeight()
+            ) {
+                composable<Movies> {
+                    val movieViewModel: MovieViewModel = koinViewModel()
 
-                LaunchedEffect(Unit) {
-                    movieViewModel.events.collect { event ->
-                        when (event) {
-                            is UiEvent.Navigate ->
-                                when (val dest = event.destination) {
-                                    is NavigationDestination.MovieDetail -> navCallbacks.navigateToMovieDetailFromMoviesOrHub(
-                                        dest.movieId
-                                    )
+                    val movieState by movieViewModel.movieScreenState.collectAsStateWithLifecycle()
+                    val paginationState by movieViewModel.paginationState.collectAsStateWithLifecycle()
+                    val guestLikesPrompt by movieViewModel.guestLikesPrompt.collectAsStateWithLifecycle()
 
-                                    NavigationDestination.SignIn -> navCallbacks.navigateAndClearToAuth()
-                                    else -> Unit
+                    val snackBarHostState = remember { SnackbarHostState() }
+
+                    var matchingAnimationData by remember { mutableStateOf(MatchAnimationData.Empty) }
+
+                    var matchAnimVisibility by remember {
+                        mutableStateOf(false)
+                    }
+
+                    LaunchedEffect(Unit) {
+                        movieViewModel.events.collect { event ->
+                            when (event) {
+                                is UiEvent.Navigate ->
+                                    when (val dest = event.destination) {
+                                        is NavigationDestination.MovieDetail -> navCallbacks.navigateToMovieDetailFromMoviesOrHub(
+                                            dest.movieId
+                                        )
+
+                                        NavigationDestination.SignIn -> navCallbacks.navigateAndClearToAuth()
+                                        else -> Unit
+                                    }
+
+                                is UiEvent.ShowSnackBar ->
+                                    snackBarHostState.showSnackbar(event.message.asStringSuspend())
+
+                                is UiEvent.ShowAnimation -> {
+                                    matchAnimVisibility = true
+                                    matchingAnimationData = event.data
                                 }
 
-                            is UiEvent.ShowSnackBar ->
-                                snackBarHostState.showSnackbar(event.message.asStringSuspend())
-
-                            is UiEvent.ShowAnimation -> {
-                                matchAnimVisibility = true
-                                matchingAnimationData = event.data
+                                else -> {}
                             }
-
-                            else -> {}
                         }
                     }
+
+                    guestLikesPrompt?.let { prompt ->
+                        GuestLikesPromptDialog(prompt = prompt, onEvent = movieViewModel::onEvent)
+                    }
+
+                    MovieContent(
+                        modifier = Modifier,
+                        pendingInvitesCount = pendingInvitesCount,
+                        movieState = movieState,
+                        paginationState = paginationState,
+                        matchingAnimationData = matchingAnimationData,
+                        onNavigate = { destination ->
+                            when (destination) {
+                                NavigationDestination.Profile -> navCallbacks.navigateToProfileFromMovies()
+                                NavigationDestination.Social -> navCallbacks.navigateToSocialFromMovies()
+                                else -> Unit
+                            }
+                        },
+                        snackBarHostState = snackBarHostState,
+                        showMatchAnimation = matchAnimVisibility,
+                        onEvent = movieViewModel::onEvent,
+                        onLoadMore = movieViewModel::loadMore,
+                        resetAnimation = { matchAnimVisibility = false }
+                    )
                 }
 
-                guestLikesPrompt?.let { prompt ->
-                    GuestLikesPromptDialog(prompt = prompt, onEvent = movieViewModel::onEvent)
+                composable<Hub> {
+                    val hubViewModel: HubViewModel = koinViewModel()
+                    val hubFavoriteMoviesState by hubViewModel.hubFavoriteMoviesState.collectAsStateWithLifecycle()
+                    val hubRecentMatchesState by hubViewModel.hubRecentMatchesState.collectAsStateWithLifecycle()
+                    val isGuest by hubViewModel.isGuest.collectAsStateWithLifecycle()
+                    val showRecentMatchDetail by hubViewModel.showRecentMatchDetail.collectAsStateWithLifecycle()
+                    val selectedMatch by hubViewModel.selectedMatch.collectAsStateWithLifecycle()
+                    val selectedMatchMoviesState by hubViewModel.selectedMatchMoviesState.collectAsStateWithLifecycle()
+
+                    HubContent(
+                        hubFavoriteMovies = hubFavoriteMoviesState,
+                        hubRecentMatches = hubRecentMatchesState,
+                        isGuest = isGuest,
+                        showRecentMatchDetail = showRecentMatchDetail,
+                        observeFavoriteMovies = { hubViewModel.retryObservation(HubSection.FAVORITE_MOVIES) },
+                        getRecentMatches = { hubViewModel.retryObservation(HubSection.RECENT_MATCHES) },
+                        onModalDismissed = { hubViewModel.onEvent(HubEvent.OnModalDismissed) },
+                        onMemberClicked = { hubViewModel.onEvent(HubEvent.OnRecentMatchClicked(it)) },
+                        navigateToMoviesScreen = { navigateToTab(Movies) },
+                        navigateToMovieDetail = { navCallbacks.navigateToMovieDetailFromMoviesOrHub(it) },
+                        navigateToSocialScreen = { navCallbacks.navigateToSocialFromHub() },
+                        navigateToSignUp = { navCallbacks.navigateAndClearToAuth() },
+                        selectedMatch = selectedMatch,
+                        selectedMatchMoviesState = selectedMatchMoviesState
+                    )
                 }
-
-                MovieContent(
-                    modifier = Modifier,
-                    pendingInvitesCount = pendingInvitesCount,
-                    movieState = movieState,
-                    paginationState = paginationState,
-                    matchingAnimationData = matchingAnimationData,
-                    onNavigate = { destination ->
-                        when (destination) {
-                            NavigationDestination.Profile -> navCallbacks.navigateToProfileFromMovies()
-                            NavigationDestination.Social -> navCallbacks.navigateToSocialFromMovies()
-                            else -> Unit
-                        }
-                    },
-                    snackBarHostState = snackBarHostState,
-                    showMatchAnimation = matchAnimVisibility,
-                    onEvent = movieViewModel::onEvent,
-                    onLoadMore = movieViewModel::loadMore,
-                    resetAnimation = { matchAnimVisibility = false }
-                )
-            }
-
-            composable<Hub> {
-                val hubViewModel: HubViewModel = koinViewModel()
-                val hubFavoriteMoviesState by hubViewModel.hubFavoriteMoviesState.collectAsStateWithLifecycle()
-                val hubRecentMatchesState by hubViewModel.hubRecentMatchesState.collectAsStateWithLifecycle()
-                val isGuest by hubViewModel.isGuest.collectAsStateWithLifecycle()
-                val showRecentMatchDetail by hubViewModel.showRecentMatchDetail.collectAsStateWithLifecycle()
-                val selectedMatch by hubViewModel.selectedMatch.collectAsStateWithLifecycle()
-                val selectedMatchMoviesState by hubViewModel.selectedMatchMoviesState.collectAsStateWithLifecycle()
-
-                HubContent(
-                    hubFavoriteMovies = hubFavoriteMoviesState,
-                    hubRecentMatches = hubRecentMatchesState,
-                    isGuest = isGuest,
-                    showRecentMatchDetail = showRecentMatchDetail,
-                    observeFavoriteMovies = { hubViewModel.retryObservation(HubSection.FAVORITE_MOVIES) },
-                    getRecentMatches = { hubViewModel.retryObservation(HubSection.RECENT_MATCHES) },
-                    onModalDismissed = { hubViewModel.onEvent(HubEvent.OnModalDismissed) },
-                    onMemberClicked = { hubViewModel.onEvent(HubEvent.OnRecentMatchClicked(it)) },
-                    navigateToMoviesScreen = { navigateToTab(Movies) },
-                    navigateToMovieDetail = { navCallbacks.navigateToMovieDetailFromMoviesOrHub(it) },
-                    navigateToSocialScreen = { navCallbacks.navigateToSocialFromHub() },
-                    navigateToSignUp = { navCallbacks.navigateAndClearToAuth() },
-                    selectedMatch = selectedMatch,
-                    selectedMatchMoviesState = selectedMatchMoviesState
-                )
             }
         }
     }
 }
-
