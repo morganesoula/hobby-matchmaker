@@ -2,21 +2,30 @@ package com.msoula.hobbymatchmaker.features.movies.data.dataSources.remote
 
 import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
+import com.msoula.hobbymatchmaker.core.common.DispatcherProvider
+import com.msoula.hobbymatchmaker.core.common.Logger
 import com.msoula.hobbymatchmaker.core.common.data.FirestoreUsersCollection
 import com.msoula.hobbymatchmaker.core.common.mapSuccess
 import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
+import com.msoula.hobbymatchmaker.core.common.onFailure
+import com.msoula.hobbymatchmaker.core.common.safeFirebaseCall
 import com.msoula.hobbymatchmaker.core.common.safeNetworkCall
 import com.msoula.hobbymatchmaker.features.movies.data.dataSources.remote.models.MovieRemoteDataModel
 import com.msoula.hobbymatchmaker.features.movies.data.dataSources.remote.models.PaginatedMovieResult
 import com.msoula.hobbymatchmaker.features.movies.data.dataSources.remote.services.TMDBKtorService
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
 
 class MovieRemoteDataSourceImpl(
     private val firestore: FirebaseFirestore,
     private val tmdbKtorService: TMDBKtorService,
-    private val connectivityChecker: NetworkConnectivityChecker
+    private val connectivityChecker: NetworkConnectivityChecker,
+    dispatcherProvider: DispatcherProvider
 ) : MovieRemoteDataSource {
+
+    // Outlives the screen that liked the movie, so a write queued offline is not tied to it
+    private val pendingWritesScope = dispatcherProvider.createScope()
 
     override suspend fun refreshMovies(language: String): AppResult<List<MovieRemoteDataModel>, AppError> {
         val pages = listOf(1, 2, 3)
@@ -50,14 +59,24 @@ class MovieRemoteDataSourceImpl(
         uuidUser: String,
         movieId: Long,
         isFavorite: Boolean
-    ): AppResult<Unit, AppError> = safeNetworkCall(connectivityChecker) {
-        if (isFavorite) {
-            firestore.collection(FirestoreUsersCollection).document(uuidUser)
-                .set(mapOf("movies" to FieldValue.arrayUnion(movieId)), merge = true)
-        } else {
-            firestore.collection(FirestoreUsersCollection).document(uuidUser)
-                .set(mapOf("movies" to FieldValue.arrayRemove(movieId)), merge = true)
+    ): AppResult<Unit, AppError> {
+        val userDocument = firestore.collection(FirestoreUsersCollection).document(uuidUser)
+        val favoriteUpdate = mapOf(
+            "movies" to if (isFavorite) FieldValue.arrayUnion(movieId) else FieldValue.arrayRemove(movieId)
+        )
+
+        if (connectivityChecker.hasActiveConnection()) {
+            return safeFirebaseCall { userDocument.set(favoriteUpdate, merge = true) }
         }
+
+        // Offline: Firestore keeps the write on the device and sends it once the network is back, even after a
+        // restart, so an offline unlike is not undone by the favorites reconcile. Its completion only comes from
+        // the server, so the caller does not wait for it
+        pendingWritesScope.launch {
+            safeFirebaseCall { userDocument.set(favoriteUpdate, merge = true) }
+                .onFailure { Logger.w("Queued favorite write failed: $it") }
+        }
+        return AppResult.Success(Unit)
     }
 
     override suspend fun getUserFavoriteMovies(uid: String): AppResult<List<Long>, AppError> =
