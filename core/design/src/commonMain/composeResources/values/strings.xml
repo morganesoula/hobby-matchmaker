@@ -60,7 +60,7 @@
     <string name="sign_in_with_apple">Se connecter avec Apple</string>
 
     <!-- HUB -->
-    <string name="hub_recent_matches_title">Matchs Récents</string>
+    <string name="hub_recent_matches_title">Matchs récents</string>
     <string name="hub_recent_matches_subtitle">Les amis avec qui vous partagez des films, du plus récent au plus ancien</string>
     <string name="hub_recent_matches_shared_movies_single_txt">1 film commun</string>
     <string name="hub_recent_matches_shared_movies_plural_txt">%1$d films communs</string>
@@ -74,7 +74,7 @@
     <string name="guest_likes_prompt_message">Vous avez %1$d favori(s) enregistré(s) en tant qu'invité. Voulez-vous les ajouter à votre compte ?</string>
     <string name="guest_likes_prompt_keep">Les garder</string>
     <string name="guest_likes_prompt_discard">Non merci</string>
-    <string name="hub_favorite_movies_title">Mes Films Favoris</string>
+    <string name="hub_favorite_movies_title">Mes films favoris</string>
     <string name="hub_favorite_movies_subtitle">Tapez sur un film "Match" pour savoir qui l'a aussi aimé</string>
     <string name="hub_favorite_movies_shared_tag">MATCH</string>
     <string name="hub_favorite_movies_no_data_title">Votre liste de favoris est vide</string>
@@ -90,7 +90,7 @@
     <!-- OTHER -->
     <string name="continue_as_guest_button_title">Continuer en tant qu'invité</string>
     <string name="continue_as_guest_dialog_title">Essayer en tant qu'invité</string>
-    <string name="continue_as_guest_dialog_text">Commencez sans compte: certaines fonctions sont restreintes (synchro, récupération).Vous pourrez créer un compte plus tard pour garder vos données.</string>
+    <string name="continue_as_guest_dialog_text">Commencez sans compte : certaines fonctions sont restreintes (synchro, récupération). Vous pourrez créer un compte plus tard pour garder vos données.</string>
     <string name="continue_as_guest_dont_ask_again">Ne plus demander</string>
     <string name="continue_as_guest_create_redirect_button">Créer un compte</string>
     <string name="continue_as_guest_validation_button">Continuer</string>
@@ -117,7 +117,7 @@
     <string name="movie_released">Sorti</string>
     <string name="movie_canceled">Annulé</string>
 
-    <string name="network_timeout">Request timed out. Merci de ré-essayer.</string>
+    <string name="network_timeout">Délai dépassé. Merci de réessayer.</string>
     <string name="network_unreachable">Pas de connexion internet</string>
     <string name="http_error_code">Erreur serveur (%1$d).</string>
     <string name="request_canceled">Requête annulée</string>
@@ -154,15 +154,15 @@
     <string name="user_profile_interests_title">Intérêts</string>
 
     <string name="guest_header_title">Bienvenue sur HobbyMatchMaker</string>
-    <string name="guest_header_description">Connectez-vous à d'autres personnes pour partagez vos passions</string>
-    <string name="guest_discover_feature_title">Découvrez des Passions Communes</string>
-    <string name="guest_discover_feature_description">Soyez notifiez lorsque vous et votre cercle aimez le même film</string>
-    <string name="guest_build_circle_feature_title">Définissez Votre Cercle</string>
+    <string name="guest_header_description">Connectez-vous à d'autres personnes pour partager vos passions</string>
+    <string name="guest_discover_feature_title">Découvrez des passions communes</string>
+    <string name="guest_discover_feature_description">Recevez une notification lorsque vous et votre cercle aimez le même film</string>
+    <string name="guest_build_circle_feature_title">Définissez votre cercle</string>
     <string name="guest_build_circle_feature_description">Ajoutez jusqu'à 5 personnes à votre cercle social et restez connectés</string>
-    <string name="guest_share_interests_feature_title">Partagez Vos Passions</string>
+    <string name="guest_share_interests_feature_title">Partagez vos passions</string>
     <string name="guest_share_interests_feature_description">Indiquez vos passions et connectez-vous à des gens qui vous ressemblent</string>
     <string name="guest_redirect_title">Prêt à commencer ?</string>
-    <string name="guest_redirect_description">Rejoignez HobbyMatchMaker et lancez vous dans l'aventure</string>
+    <string name="guest_redirect_description">Rejoignez HobbyMatchMaker et lancez-vous dans l'aventure</string>
     <string name="guest_redirect_sign_up_button_text">Inscrivez-vous dès maintenant !</string>
 
     <string name="authentified_edit_button_title">Editer mon profil</string>
