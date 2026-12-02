@@ -5,6 +5,7 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import io.github.frankois944.spmForKmp.swiftPackageConfig
 import io.github.frankois944.spmForKmp.utils.ExperimentalSpmForKmpFeature
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
+import org.jetbrains.kotlin.konan.target.KonanTarget
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -28,6 +29,9 @@ kotlin {
         minSdk = ProjectConfig.PROJECT_CONFIG_MIN_SDK_VERSION
     }
 
+    // -PiosDeviceOnly: leave the simulator slice out of the XCFramework (the app only runs on a
+    // physical iPhone), which skips half of the native link work.
+    val iosDeviceOnly = providers.gradleProperty("iosDeviceOnly").isPresent
     val xcf = XCFramework()
     listOf(
         iosArm64(),
@@ -36,7 +40,9 @@ kotlin {
         it.binaries.framework {
             baseName = "composeApp"
             isStatic = true
-            xcf.add(this)
+            if (!iosDeviceOnly || it.konanTarget == KonanTarget.IOS_ARM64) {
+                xcf.add(this)
+            }
         }
     }
 
