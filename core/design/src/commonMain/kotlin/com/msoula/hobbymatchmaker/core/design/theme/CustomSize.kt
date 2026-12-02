@@ -26,8 +26,14 @@ object CustomFontSize {
 }
 
 object CardSize {
+    val Width150 = 150.dp
     val Width300 = 300.dp
     val Height440 = 440.dp
+}
+
+// Window width breakpoints, following the Material window size classes
+object WindowWidth {
+    val Medium = 600.dp
 }
 
 object IconSize {
