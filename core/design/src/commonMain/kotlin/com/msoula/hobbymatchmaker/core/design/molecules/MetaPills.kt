@@ -65,21 +65,17 @@ fun MovieInformationMetaPill(
     genres: ImmutableList<String>,
     duration: Int
 ) {
+    // One text so a long line wraps as a whole, and missing parts leave no stray separator
+    val parts = buildList {
+        if (releaseDate.isNotBlank()) add(releaseDate)
+        addAll(genres.take(3).filter { it.isNotBlank() })
+        if (duration > 0) add(duration.toReadableDuration())
+    }
+    if (parts.isEmpty()) return
+
     MetaPill {
         Text(
-            text = "$releaseDate · ",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Text(
-            text = genres.take(3).joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Text(
-            text = " · ${duration.toReadableDuration()}",
+            text = parts.joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )

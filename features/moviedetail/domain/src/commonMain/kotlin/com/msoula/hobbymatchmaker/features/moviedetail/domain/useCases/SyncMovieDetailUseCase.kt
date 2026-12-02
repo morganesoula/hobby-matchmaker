@@ -14,7 +14,11 @@ class SyncMovieDetailUseCase(
         language: String,
         currentDetail: MovieDetailDomainModel
     ): AppResult<Unit, AppError> =
-        if (currentDetail.synopsis.isBlank()) {
+        // A blank year or no genre also means the detail is incomplete (older list refreshes wiped them)
+        if (currentDetail.synopsis.isBlank() ||
+            currentDetail.releaseDate.isBlank() ||
+            currentDetail.genre.isEmpty()
+        ) {
             syncDetailAndCredits(movieId, language)
         } else {
             syncCreditsOnly(movieId, language, currentDetail)

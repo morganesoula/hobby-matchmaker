@@ -33,8 +33,10 @@ fun MovieLocalDataModel.toMovie(): Movie =
         posterFileName = this.remotePoster,
         localCoverFilePath = this.localPoster,
         synopsis = this.overview,
-        releaseDate = this.releaseDate,
-        genres = this.genres.joinToString(","),
+        // Null when unknown: the upsert then keeps what the movie detail saved (COALESCE).
+        // The movies list never sends them, so "" would wipe them on every list refresh.
+        releaseDate = this.releaseDate.takeIf { it.isNotBlank() },
+        genres = this.genres.takeIf { it.isNotEmpty() }?.joinToString(","),
         isFavorite = if (this.isFavorite) 1L else 0L,
         isSeen = if (this.isSeen) 1L else 0L,
         popularity = this.popularity,
