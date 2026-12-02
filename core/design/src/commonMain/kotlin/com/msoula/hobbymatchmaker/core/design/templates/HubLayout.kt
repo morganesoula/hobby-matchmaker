@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import com.msoula.hobbymatchmaker.core.design.atoms.SpacerHeight16
 import com.msoula.hobbymatchmaker.core.design.theme.CustomSize
-import com.msoula.hobbymatchmaker.core.design.theme.WindowWidth
+import com.msoula.hobbymatchmaker.core.design.util.isWideWindow
 
 /**
  * Hub screen: recent matches take 1/3 of the space, favorite movies the remaining 2/3.
@@ -31,10 +29,9 @@ fun HubLayout(
     hubRecentMatches: @Composable () -> Unit,
     hubFavoriteMovies: @Composable () -> Unit
 ) {
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val favoriteMoviesWeight = if (isRecentMatchesEmpty) 1f else 2f
 
-    if (windowWidth >= WindowWidth.Medium) {
+    if (isWideWindow()) {
         Row(
             modifier = modifier
                 .fillMaxSize()
