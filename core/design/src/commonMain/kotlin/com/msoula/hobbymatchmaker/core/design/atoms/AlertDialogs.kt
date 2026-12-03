@@ -14,6 +14,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,14 +68,7 @@ fun PrimaryAlertDialog(
             }
         },
         dismissButton = {
-            Button(
-                onClick = { onCancel() },
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground
-                    )
-            ) {
+            TextButton(onClick = { onCancel() }) {
                 Text(text = cancelButtonText)
             }
         }
@@ -117,14 +111,9 @@ fun DestructiveConfirmationDialog(
             }
         },
         dismissButton = {
-            Button(
+            TextButton(
                 onClick = { onDismiss() },
-                enabled = !isLoading,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground
-                    )
+                enabled = !isLoading
             ) {
                 Text(text = cancelButtonText)
             }
