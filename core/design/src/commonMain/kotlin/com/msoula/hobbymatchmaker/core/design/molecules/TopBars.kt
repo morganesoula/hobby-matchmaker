@@ -2,10 +2,17 @@ package com.msoula.hobbymatchmaker.core.design.molecules
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -17,9 +24,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.msoula.hobbymatchmaker.core.design.Res
+import com.msoula.hobbymatchmaker.core.design.edit_profile_save_button_title
+import com.msoula.hobbymatchmaker.core.design.edit_profile_title
+import com.msoula.hobbymatchmaker.core.design.back
 import com.msoula.hobbymatchmaker.core.design.atoms.SpacerWidth4
 import com.msoula.hobbymatchmaker.core.design.cancel
 import com.msoula.hobbymatchmaker.core.design.icons.BootstrapPerson
@@ -32,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun NavigationTopBar(
     modifier: Modifier = Modifier,
+    pendingInvitesCount: Int = 0,
     redirectToProfile: () -> Unit,
     redirectToSocial: () -> Unit
 ) {
@@ -48,11 +60,19 @@ fun NavigationTopBar(
                 IconButton(
                     onClick = { redirectToSocial() }
                 ) {
-                    Icon(
-                        imageVector = MaterialSymbolsGroup_add,
-                        contentDescription = "Invites",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+                    BadgedBox(
+                        badge = {
+                            if (pendingInvitesCount > 0) {
+                                Badge { Text(if (pendingInvitesCount > 9) "9+" else pendingInvitesCount.toString()) }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbolsGroup_add,
+                            contentDescription = "Invites",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
 
                 IconButton(
@@ -73,27 +93,41 @@ fun NavigationTopBar(
 @Composable
 fun BackNavigationTopBar(
     modifier: Modifier = Modifier,
+    title: String? = null,
+    showBackArrow: Boolean = true,
+    actions: @Composable RowScope.() -> Unit = {},
     onBack: () -> Unit
 ) {
     TopAppBar(
-        title = {},
+        title = {
+            title?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
         modifier = modifier.statusBarsPadding(),
+        actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent
         ),
         windowInsets = WindowInsets(0),
         navigationIcon = {
-            IconButton(
-                onClick = { onBack() },
-                content = {
-                    Icon(
-                        imageVector = MaterialIconsArrow_back,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            )
+            if (showBackArrow) {
+                IconButton(
+                    onClick = { onBack() },
+                    content = {
+                        Icon(
+                            imageVector = MaterialIconsArrow_back,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                )
+            }
         }
     )
 }
@@ -105,48 +139,47 @@ fun EditProfileTopBar(
     isIOS: Boolean,
     enableSave: Boolean,
     onBack: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    isSaving: Boolean = false
 ) {
-    TopAppBar(
-        title = {},
-        modifier = modifier,
+    CenterAlignedTopAppBar(
+        title = {
+            Text(
+                text = stringResource(Res.string.edit_profile_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        modifier = modifier.statusBarsPadding(),
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            scrolledContainerColor = Color.Transparent,
-            navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent
         ),
+        windowInsets = WindowInsets(0),
         actions = {
-            Button(
-                onClick = { onSave() },
-                enabled = enableSave,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.onPrimary,
-                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = .4f)
-                )
-            ) {
-                Text(
-                    text = "Save",
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(
-                        CustomSize.Four
+            TextButton(onClick = { onSave() }, enabled = enableSave && !isSaving) {
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(CustomSize.TwentyFour),
+                        strokeWidth = CustomSize.Two
                     )
-                )
+                } else {
+                    Text(
+                        text = stringResource(Res.string.edit_profile_save_button_title),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = if (enableSave) 1f else .4f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         },
         navigationIcon = {
             if (isIOS) {
                 IconButton(onClick = { onBack() }) {
-                    Row {
-                        Icon(
-                            imageVector = MaterialIconsArrow_back,
-                            contentDescription = "Back"
-                        )
-                        SpacerWidth4()
-                        Text(
-                            text = stringResource(Res.string.cancel),
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
+                    Icon(
+                        imageVector = MaterialIconsArrow_back,
+                        contentDescription = stringResource(Res.string.back)
+                    )
                 }
             }
         }

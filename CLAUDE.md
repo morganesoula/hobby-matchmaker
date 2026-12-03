@@ -18,11 +18,13 @@ hobby implemented; TV shows, activities, and others will follow.
 | Koin modules, providing dependencies, ViewModel injection, KoinInit           | `/kmp-di`             |
 | Adding a route, navigating between screens, NavigationDestination, AppNavHost | `/kmp-navigation`     |
 | AppError, AppResult, safeCall wrappers, error mapping, UIErrorHint            | `/kmp-error-handling` |
+| Creating a new feature with default setup                                     | `/kmp-new-feature` |
 | Reviewing changed code for quality, reuse, and efficiency                     | `/simplify`           |
 | Modifying settings.json, hooks, permissions, env vars                         | `/update-config`      |
 | Pushing the Android app online / Google Play release, version bump, .aab      | `/play-store-release` |
 | Play policy / Data safety / permissions compliance audit (KMP notes in `/play-store-release` §3.1) | `/play-policy-insights` |
 | R8 keep rules, app size, enabling minification (project notes in `/play-store-release` §8) | `/r8-analyzer` |
+| Logging, formatting or triaging a bug found on a device (GitHub Issues)      | `/bug-tracker`        |
 
 ---
 

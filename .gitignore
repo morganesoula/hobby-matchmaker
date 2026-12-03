@@ -60,3 +60,7 @@ keystore.properties
 # Agent skill scratch output (play-policy-insights, r8-analyzer)
 .scratch/
 /tmp/
+
+# Firebase emulator logs
+firestore-debug.log
+*-debug.log

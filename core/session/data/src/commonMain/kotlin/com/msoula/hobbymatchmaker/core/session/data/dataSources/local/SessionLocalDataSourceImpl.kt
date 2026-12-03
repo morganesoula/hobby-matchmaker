@@ -28,6 +28,9 @@ class SessionLocalDataSourceImpl(
 
         val USER_PROFILE_UUID =
             stringPreferencesKey("user_profile_uuid")
+
+        val GUEST_LIKES_DECISION_PENDING =
+            booleanPreferencesKey("guest_likes_decision_pending")
     }
 
     override suspend fun setIsConnected(isConnected: Boolean): AppResult<Unit, AppError> =
@@ -64,6 +67,15 @@ class SessionLocalDataSourceImpl(
 
     override suspend fun getCurrentUserUid(): String =
         dataStore.data.first()[USER_PROFILE_UUID] ?: ""
+
+    override suspend fun setGuestLikesDecisionPending(pending: Boolean): AppResult<Unit, AppError> =
+        safeLocalWrite {
+            dataStore.edit { it[GUEST_LIKES_DECISION_PENDING] = pending }
+        }
+
+    override fun observeGuestLikesDecisionPending(): Flow<Boolean> = dataStore.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { preferences -> preferences[GUEST_LIKES_DECISION_PENDING] ?: false }
 
     override suspend fun clearCurrentUserUid(): AppResult<Unit, AppError> =
         safeLocalWrite {

@@ -15,5 +15,8 @@ interface MovieRemoteDataSource {
     suspend fun updateUserFavoriteMovieList(uuidUser: String, movieId: Long, isFavorite: Boolean):
         AppResult<Unit, AppError>
 
-    suspend fun setUserFavoriteMovies(uid: String, ids: List<Long>): AppResult<Unit, AppError>
+    suspend fun getUserFavoriteMovies(uid: String): AppResult<List<Long>, AppError>
+
+    /** Adds [ids] to the user's favorites without touching the ones already there. */
+    suspend fun addUserFavoriteMovies(uid: String, ids: List<Long>): AppResult<Unit, AppError>
 }

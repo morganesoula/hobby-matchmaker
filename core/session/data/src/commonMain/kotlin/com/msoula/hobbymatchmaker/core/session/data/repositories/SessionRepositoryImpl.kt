@@ -41,6 +41,12 @@ class SessionRepositoryImpl(
     override suspend fun getCurrentUserUid() =
         sessionLocalDataSource.getCurrentUserUid()
 
+    override suspend fun setGuestLikesDecisionPending(pending: Boolean) =
+        sessionLocalDataSource.setGuestLikesDecisionPending(pending)
+
+    override fun observeGuestLikesDecisionPending(): Flow<Boolean> =
+        sessionLocalDataSource.observeGuestLikesDecisionPending()
+
     override suspend fun clearCurrentUserUid(): AppResult<Unit, AppError> =
         sessionLocalDataSource.clearCurrentUserUid()
 }

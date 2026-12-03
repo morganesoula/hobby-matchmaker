@@ -1,8 +1,6 @@
 package com.msoula.hobbymatchmaker.core.navigation.presentation
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.msoula.hobbymatchmaker.core.design.icons.BootstrapSendCheck
-import com.msoula.hobbymatchmaker.core.design.icons.FeatherInbox
 import com.msoula.hobbymatchmaker.core.design.icons.LucideFilm
 import com.msoula.hobbymatchmaker.core.design.icons.VscodeCodiconsLightbulb
 import kotlinx.serialization.SerialName
@@ -52,14 +50,9 @@ object Profile
 @SerialName("social")
 object Social
 
-enum class Destination(
-    val label: String,
-    val icon: ImageVector,
-    val contentDescription: String
-) {
-    RECEIVED("Received", FeatherInbox, "Received"),
-    SENT("Sent", BootstrapSendCheck, "Sent")
-}
+@Serializable
+@SerialName("settings")
+object Settings
 
 enum class MainTab(
     val route: Any,

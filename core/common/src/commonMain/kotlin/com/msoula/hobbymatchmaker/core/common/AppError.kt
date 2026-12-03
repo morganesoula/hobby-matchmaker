@@ -29,11 +29,20 @@ sealed interface AppError {
         data object Unknown : Authentication
         data object InvalidCredentials : Authentication
         data object RecentLoginRequired : Authentication
+
+        // The user closed the provider's sign-in sheet: their choice, not an error to show
+        data object Canceled : Authentication
     }
 
     sealed interface Profile : AppError {
         data object PseudoTaken : Profile
         data object PseudoMissing : Profile
+    }
+
+    sealed interface Social : AppError {
+        data object InviteAlreadyPending : Social
+        data object InviteAlreadyAccepted : Social
+        data object InviteCooldown : Social
     }
 
     sealed interface External : AppError {

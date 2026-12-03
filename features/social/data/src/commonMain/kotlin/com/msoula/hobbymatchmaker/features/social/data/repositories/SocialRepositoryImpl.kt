@@ -10,19 +10,26 @@ import com.msoula.hobbymatchmaker.features.social.data.dataSources.local.SocialL
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.local.mappers.toSocialInviteDomainModel
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.local.models.SocialCircleMemberLocalDataModel
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.SocialRemoteDataSource
+import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.mappers.toBlockedUserDomainModel
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.mappers.toInviteData
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.mappers.toSocialCircleMember
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.mappers.toSocialInvitationDataModel
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.mappers.toSocialMemberDomainModel
+import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.mappers.toUserReportData
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.models.SocialCircleEntryRemoteDataModel
+import com.msoula.hobbymatchmaker.features.social.domain.models.BlockedUserDomainModel
 import com.msoula.hobbymatchmaker.features.social.domain.models.SocialInviteDomainModel
 import com.msoula.hobbymatchmaker.features.social.domain.models.SocialMemberDomainModel
+import com.msoula.hobbymatchmaker.features.social.domain.models.UserReportDomainModel
 import com.msoula.hobbymatchmaker.features.social.domain.repositories.SocialRepository
+import com.msoula.hobbymatchmaker.features.social.domain.utils.SocialMatchingUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class SocialRepositoryImpl(
     private val socialRemoteDataSource: SocialRemoteDataSource,
@@ -30,6 +37,10 @@ class SocialRepositoryImpl(
     private val userDataRepository: UserDataRepository,
     private val sessionRepository: SessionRepository
 ) : SocialRepository {
+    // A pseudo never changes owner, so a resolved uid stays valid for the whole session
+    private val uidByPseudo = mutableMapOf<String, String>()
+    private val uidByPseudoLock = Mutex()
+
     override suspend fun searchUsersByPseudo(
         pseudo: String,
         ownerId: String?
@@ -128,16 +139,18 @@ class SocialRepositoryImpl(
             }
 
             socialLocalDataSource.observeIncomingInvites(toPseudo)
-                .map { list -> list.map { it.toSocialInviteDomainModel() } }
+                .map { list ->
+                    list.map { it.toSocialInviteDomainModel() }
+                        .withCounterparts(ownerUid) { invite -> invite.fromUid }
+                }
                 .collect { send(it) }
         }
 
     override suspend fun refreshIncomingInvites(ownerUid: String): AppResult<Unit, AppError> =
-        socialRemoteDataSource.refreshIncomingInvites(ownerUid).flatMap { invites ->
-            val mapped = invites.map { it.toSocialInvitationDataModel() }
-            val toPseudo = mapped.firstOrNull()?.toPseudo
-                ?: userDataRepository.getUser(ownerUid)
-                    .let { result -> (result as? AppResult.Success)?.data?.pseudo }
+        socialRemoteDataSource.refreshIncomingInvites(ownerUid).flatMap { snapshot ->
+            val mapped = snapshot.invites.map { it.toSocialInvitationDataModel() }
+            // Never read the pseudo from the cached user: it can be stale, and then an empty refresh clears nothing
+            val toPseudo = snapshot.toPseudo?.takeIf { it.isNotBlank() }
 
             if (toPseudo != null) {
                 socialLocalDataSource.replaceIncomingInvites(toPseudo, mapped)
@@ -157,7 +170,10 @@ class SocialRepositoryImpl(
             }
 
             socialLocalDataSource.observeSentInvites(uid)
-                .map { list -> list.map { invite -> invite.toSocialInviteDomainModel() } }
+                .map { list ->
+                    list.map { invite -> invite.toSocialInviteDomainModel() }
+                        .withCounterparts(uid) { invite -> invite.toPseudo?.let { resolveUidByPseudo(it) } }
+                }
                 .collect { send(it) }
         }
 
@@ -168,11 +184,50 @@ class SocialRepositoryImpl(
                 invites.map { it.toSocialInvitationDataModel() })
         }
 
+    /**
+     * Fills in who is on the other side of each invite (name, avatar, common favorites). Without a
+     * connection, or for an unknown user, the invite is returned as is and the UI falls back to the pseudo.
+     */
+    private suspend fun List<SocialInviteDomainModel>.withCounterparts(
+        ownerUid: String,
+        counterpartUidOf: suspend (SocialInviteDomainModel) -> String?
+    ): List<SocialInviteDomainModel> {
+        if (isEmpty()) return this
+
+        val counterpartUids = map { counterpartUidOf(it)?.takeIf { uid -> uid.isNotBlank() } }
+        val users = userDataRepository.getUsers(counterpartUids.filterNotNull().distinct())
+            .let { (it as? AppResult.Success)?.data }
+            .orEmpty()
+        val ownerMovies = (userDataRepository.getUser(ownerUid) as? AppResult.Success)?.data?.moviesLiked
+
+        return mapIndexed { index, invite ->
+            val user = counterpartUids[index]?.let { users[it] } ?: return@mapIndexed invite
+            invite.copy(
+                counterpartUid = user.uid,
+                counterpartName = user.name,
+                counterpartAvatarUrl = user.avatarUrl,
+                commonMoviesCount = SocialMatchingUtils.calculateCommonMoviesCount(ownerMovies, user.moviesLiked)
+            )
+        }
+    }
+
+    private suspend fun resolveUidByPseudo(pseudo: String): String? {
+        val key = pseudo.lowercase()
+        uidByPseudoLock.withLock { uidByPseudo[key] }?.let { return it }
+
+        val uid = (socialRemoteDataSource.resolveUidByPseudo(pseudo) as? AppResult.Success)?.data ?: return null
+        uidByPseudoLock.withLock { uidByPseudo[key] = uid }
+        return uid
+    }
+
     override suspend fun sendInvite(invite: SocialInviteDomainModel) =
         socialRemoteDataSource.sendInvite(invite.toInviteData())
 
     override suspend fun cancelInvite(inviteId: String): AppResult<Unit, AppError> =
         socialRemoteDataSource.cancelInvitation(inviteId)
+
+    override suspend fun dismissDeclinedInvite(inviteId: String): AppResult<Unit, AppError> =
+        socialRemoteDataSource.dismissDeclinedInvitation(inviteId)
 
     override suspend fun acceptInvite(inviteId: String): AppResult<Unit, AppError> =
         socialRemoteDataSource.markInviteAsAccepted(inviteId)
@@ -195,6 +250,19 @@ class SocialRepositoryImpl(
         memberUid: String
     ): AppResult<Unit, AppError> =
         socialRemoteDataSource.removeFromSocialCircle(ownerId, memberUid)
+
+    override suspend fun blockUser(ownerId: String, blockedUid: String): AppResult<Unit, AppError> =
+        socialRemoteDataSource.blockUser(ownerId, blockedUid)
+
+    override suspend fun unblockUser(ownerId: String, blockedUid: String): AppResult<Unit, AppError> =
+        socialRemoteDataSource.unblockUser(ownerId, blockedUid)
+
+    override fun observeBlockedUsers(ownerId: String): Flow<List<BlockedUserDomainModel>> =
+        socialRemoteDataSource.observeBlockedUsers(ownerId)
+            .map { users -> users.map { it.toBlockedUserDomainModel() } }
+
+    override suspend fun reportUser(report: UserReportDomainModel): AppResult<Unit, AppError> =
+        socialRemoteDataSource.reportUser(report.toUserReportData())
 
     override suspend fun acceptInviteAndAddMembers(
         inviteId: String,

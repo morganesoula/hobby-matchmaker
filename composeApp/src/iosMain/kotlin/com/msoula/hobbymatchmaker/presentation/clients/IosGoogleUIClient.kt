@@ -14,6 +14,10 @@ import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
 import kotlin.coroutines.resume
 
+// GIDSignInErrorDomain and GIDSignInError.canceled from the GoogleSignIn SDK
+private const val GOOGLE_SIGN_IN_ERROR_DOMAIN = "com.google.GIDSignIn"
+private const val GOOGLE_SIGN_IN_CANCELED_CODE = -5L
+
 class IosGoogleUIClient : GoogleUIClient {
 
     @OptIn(ExperimentalForeignApi::class)
@@ -27,7 +31,14 @@ class IosGoogleUIClient : GoogleUIClient {
 
                 IosNativeSocialCredential.shared().getGoogleCredentialsFrom(viewController) { idToken, accessToken, error ->
                     if (error != null) {
-                        continuation.resume(AppResult.Failure(AppError.Authentication.InvalidCredentials))
+                        val isCanceled = error.domain == GOOGLE_SIGN_IN_ERROR_DOMAIN &&
+                            error.code == GOOGLE_SIGN_IN_CANCELED_CODE
+                        continuation.resume(
+                            AppResult.Failure(
+                                if (isCanceled) AppError.Authentication.Canceled
+                                else AppError.Authentication.InvalidCredentials
+                            )
+                        )
                     } else if (idToken != null && accessToken != null) {
                         val credential = GoogleAuthProvider.credential(idToken, accessToken)
                         continuation.resume(AppResult.Success(credential))

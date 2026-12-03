@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.msoula.hobbymatchmaker.core.design.Res
+import com.msoula.hobbymatchmaker.core.design.hub_recent_matches_guest_btn_txt
+import com.msoula.hobbymatchmaker.core.design.hub_recent_matches_guest_title
+import com.msoula.hobbymatchmaker.core.design.hub_recent_matches_guest_txt
 import com.msoula.hobbymatchmaker.core.design.hub_recent_matches_no_data_btn_txt
 import com.msoula.hobbymatchmaker.core.design.hub_recent_matches_no_data_title
 import com.msoula.hobbymatchmaker.core.design.hub_recent_matches_no_data_txt
@@ -67,7 +70,9 @@ fun HubRecentMatches(
 @Composable
 fun HubNoRecentMatchesSection(
     modifier: Modifier = Modifier,
-    navigateToProfileScreen: () -> Unit
+    isGuest: Boolean = false,
+    navigateToSocialScreen: () -> Unit,
+    navigateToSignUp: () -> Unit
 ) {
     // Section only gets 1/3 of the screen: let the card scroll rather than clip on small devices
     Column(
@@ -75,13 +80,24 @@ fun HubNoRecentMatchesSection(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        NoDataCard(
-            modifier = Modifier.fillMaxWidth(),
-            noDataTitle = stringResource(Res.string.hub_recent_matches_no_data_title),
-            noDataText = stringResource(Res.string.hub_recent_matches_no_data_txt),
-            noDataBtnText = stringResource(Res.string.hub_recent_matches_no_data_btn_txt),
-            icon = MaterialSymbolsPerson_add,
-            onNoDataButtonClicked = navigateToProfileScreen,
-        )
+        if (isGuest) {
+            NoDataCard(
+                modifier = Modifier.fillMaxWidth(),
+                noDataTitle = stringResource(Res.string.hub_recent_matches_guest_title),
+                noDataText = stringResource(Res.string.hub_recent_matches_guest_txt),
+                noDataBtnText = stringResource(Res.string.hub_recent_matches_guest_btn_txt),
+                icon = MaterialSymbolsPerson_add,
+                onNoDataButtonClicked = navigateToSignUp,
+            )
+        } else {
+            NoDataCard(
+                modifier = Modifier.fillMaxWidth(),
+                noDataTitle = stringResource(Res.string.hub_recent_matches_no_data_title),
+                noDataText = stringResource(Res.string.hub_recent_matches_no_data_txt),
+                noDataBtnText = stringResource(Res.string.hub_recent_matches_no_data_btn_txt),
+                icon = MaterialSymbolsPerson_add,
+                onNoDataButtonClicked = navigateToSocialScreen,
+            )
+        }
     }
 }

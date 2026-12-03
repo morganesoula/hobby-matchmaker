@@ -2,9 +2,9 @@ package com.msoula.hobbymatchmaker.features.profile.data.dataSources.remote
 
 import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
-import com.msoula.hobbymatchmaker.core.common.data.FirestorePseudosCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreUsersCollection
 import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_PSEUDOS_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_USERS_COLLECTION
 import com.msoula.hobbymatchmaker.core.common.flatMap
 import com.msoula.hobbymatchmaker.core.common.safeNetworkCall
 import com.msoula.hobbymatchmaker.features.profile.data.models.UserProfileRemoteDataModel
@@ -28,7 +28,7 @@ class UserProfileRemoteDataSourceImpl(
 
         return safeNetworkCall(connectivityChecker) {
             firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(userProfileRemoteDataModel.uid)
                 .set(mapOf("information" to user), merge = true)
         }
@@ -37,7 +37,7 @@ class UserProfileRemoteDataSourceImpl(
     override suspend fun fetchUserProfile(uid: String): AppResult<UserProfileRemoteDataModel?, AppError> =
         safeNetworkCall(connectivityChecker) {
             val doc = firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(uid)
                 .get()
 
@@ -56,14 +56,14 @@ class UserProfileRemoteDataSourceImpl(
         safeNetworkCall(connectivityChecker) {
             val pseudoLowercase = userPseudo.lowercase()
             val isReserved = firestore
-                .collection(FirestorePseudosCollection)
+                .collection(FIRESTORE_PSEUDOS_COLLECTION)
                 .document(pseudoLowercase)
                 .get()
                 .exists
 
             // Pseudos saved before the reservation collection existed only live on users/{uid}
             isReserved.not() && firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .where { "information.pseudoLowercase" equalTo pseudoLowercase }
                 .limit(1)
                 .get()
@@ -76,8 +76,8 @@ class UserProfileRemoteDataSourceImpl(
             if (!isAvailable) return@flatMap AppResult.Failure(AppError.Profile.PseudoTaken)
 
             safeNetworkCall(connectivityChecker) {
-                val pseudoRef = firestore.collection(FirestorePseudosCollection).document(pseudo.lowercase())
-                val userRef = firestore.collection(FirestoreUsersCollection).document(uid)
+                val pseudoRef = firestore.collection(FIRESTORE_PSEUDOS_COLLECTION).document(pseudo.lowercase())
+                val userRef = firestore.collection(FIRESTORE_USERS_COLLECTION).document(uid)
 
                 firestore.runTransaction {
                     val reservation = get(pseudoRef)
@@ -114,7 +114,7 @@ class UserProfileRemoteDataSourceImpl(
 
     override suspend fun ensurePseudoReservation(uid: String, pseudo: String): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
-            val pseudoRef = firestore.collection(FirestorePseudosCollection).document(pseudo.lowercase())
+            val pseudoRef = firestore.collection(FIRESTORE_PSEUDOS_COLLECTION).document(pseudo.lowercase())
             if (!pseudoRef.get().exists) {
                 pseudoRef.set(
                     mapOf(
@@ -130,7 +130,7 @@ class UserProfileRemoteDataSourceImpl(
     private suspend fun checkIfPseudoIsAvailableForUser(uid: String, pseudo: String): AppResult<Boolean, AppError> =
         safeNetworkCall(connectivityChecker) {
             firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .where { "information.pseudoLowercase" equalTo pseudo.lowercase() }
                 .limit(2)
                 .get()

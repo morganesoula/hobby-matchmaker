@@ -18,4 +18,8 @@ interface SessionRepository {
     fun observeCurrentUserUid(): Flow<String>
     suspend fun getCurrentUserUid(): String
     suspend fun clearCurrentUserUid(): AppResult<Unit, AppError>
+
+    /** True between a guest creating or signing in to an account and their choice about the guest likes. */
+    suspend fun setGuestLikesDecisionPending(pending: Boolean): AppResult<Unit, AppError>
+    fun observeGuestLikesDecisionPending(): Flow<Boolean>
 }

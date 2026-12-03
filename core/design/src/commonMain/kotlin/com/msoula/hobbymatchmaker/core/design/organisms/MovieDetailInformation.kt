@@ -1,6 +1,11 @@
 package com.msoula.hobbymatchmaker.core.design.organisms
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import com.msoula.hobbymatchmaker.core.design.util.isWideWindow
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -20,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -138,15 +144,76 @@ fun MovieDetailInformation(
         }
     }
 
-    Box(
-        modifier
-            .fillMaxSize()
-            .padding(
-                start = padding.calculateStartPadding(LocalLayoutDirection.current),
-                end = padding.calculateEndPadding(LocalLayoutDirection.current),
-                bottom = padding.calculateBottomPadding()
-            )
-    ) {
+    val layoutDirection = LocalLayoutDirection.current
+    val startInset = padding.calculateStartPadding(layoutDirection)
+    val endInset = padding.calculateEndPadding(layoutDirection)
+    val isWide = isWideWindow()
+
+    val details: @Composable ColumnScope.() -> Unit = {
+        StatusChip(status = mapStatus(status))
+        SpacerHeight8()
+        MovieTitleMetaPill(title = title)
+        SpacerHeight8()
+        MovieInformationMetaPill(releaseDate, genres.toImmutableList(), duration)
+        SpacerHeight16()
+
+        if (videoPlayerVisible) {
+            VideoPlayer(videoId = videoId, onDismiss = onVideoPlayerDismissed)
+        } else {
+            Button(
+                onClick = {
+                    onPlayTrailerClicked(movieId, isVideoUriKnown)
+                },
+                enabled = !isLoading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(55.dp)
+                    .shadow(8.dp, shape = RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .background(
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = .2f),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = FeatherPlayCircle,
+                            contentDescription = stringResource(
+                                Res.string.play_icon_accessibility
+                            ),
+                            tint = MaterialTheme.colorScheme.onPrimary
+                        )
+                    }
+                    SpacerWidth8()
+                    Text(
+                        text = stringResource(Res.string.play_trailer),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+        }
+
+        SpacerHeight16()
+        MovieOverviewExpandable(overview = overview)
+
+        if (filteredCast.cast.isNotEmpty()) {
+            actorSection()
+            SpacerHeight16()
+        }
+        friendSection()
+    }
+
+    // The poster background goes edge to edge; only the content keeps clear of the notch and the rounded corners
+    Box(modifier.fillMaxSize()) {
         posterPath?.let {
             AsyncImage(
                 imageLoader = imageLoader,
@@ -183,90 +250,85 @@ fun MovieDetailInformation(
             )
         }
 
-        // Content on top of the image and below the main content
+        // Content on top of the image and below the main content.
+        // On a wide window the poster is shown whole next to the details: the background is only a dimmed backdrop
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(brush = scrim)
+                .background(
+                    if (isWide) SolidColor(MaterialTheme.colorScheme.background.copy(alpha = 0.85f)) else scrim
+                )
         )
 
-        // Main Content
-        Column(
+        // Keeps the status bar and the top buttons readable on bright posters
+        Box(
             modifier = Modifier
-                .verticalScroll(scrollState)
-                .padding(
-                    top = 300.dp,
-                    start = CustomSize.Sixteen,
-                    end = CustomSize.Sixteen,
-                    bottom = bottomInset + 24.dp
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent)
+                    )
                 )
-                .fillMaxSize()
-        ) {
-            StatusChip(status = mapStatus(status))
-            SpacerHeight8()
-            MovieTitleMetaPill(title = title)
-            SpacerHeight8()
-            MovieInformationMetaPill(releaseDate, genres.toImmutableList(), duration)
-            SpacerHeight16()
+        )
 
-            if (videoPlayerVisible) {
-                VideoPlayer(videoId = videoId, onDismiss = onVideoPlayerDismissed)
-            } else {
-                Button(
-                    onClick = {
-                        onPlayTrailerClicked(movieId, isVideoUriKnown)
-                    },
-                    enabled = !isLoading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(55.dp)
-                        .shadow(8.dp, shape = RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50))
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = .2f),
-                                    shape = CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = FeatherPlayCircle,
-                                contentDescription = stringResource(
-                                    Res.string.play_icon_accessibility
-                                ),
-                                tint = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-                        SpacerWidth8()
-                        Text(
-                            text = stringResource(Res.string.play_trailer),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
+        if (isWide) {
+            // Two panes: the whole poster on the left, the details scrolling on the right, below the heart
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = startInset, end = endInset)
+            ) {
+                posterPath?.let {
+                    AsyncImage(
+                        imageLoader = imageLoader,
+                        model = ImageRequest.Builder(context)
+                            .data(it)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(top = CustomSize.Sixteen, bottom = bottomInset + CustomSize.Eight)
+                            .aspectRatio(2f / 3f, matchHeightConstraintsFirst = true)
+                            .clip(RoundedCornerShape(CustomSize.Eight)),
+                        contentScale = ContentScale.Crop
+                    )
                 }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(scrollState)
+                        .padding(
+                            top = CustomSize.SixtyFour,
+                            start = CustomSize.TwentyFour,
+                            end = CustomSize.Sixteen,
+                            bottom = bottomInset + 24.dp
+                        ),
+                    content = details
+                )
             }
-
-            SpacerHeight16()
-            MovieOverviewExpandable(overview = overview)
-
-            if (filteredCast.cast.isNotEmpty()) {
-                actorSection()
-                SpacerHeight16()
-            }
-            friendSection()
+        } else {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(scrollState)
+                    .padding(
+                        top = 300.dp,
+                        start = startInset + CustomSize.Sixteen,
+                        end = endInset + CustomSize.Sixteen,
+                        bottom = bottomInset + 24.dp
+                    )
+                    .fillMaxSize(),
+                content = details
+            )
         }
 
         Row(
             modifier = Modifier
                 .wrapContentWidth()
+                .statusBarsPadding()
+                .padding(end = endInset)
                 .padding(10.dp)
                 .align(Alignment.TopEnd),
             verticalAlignment = Alignment.CenterVertically

@@ -127,6 +127,9 @@ class MovieDetailViewModel(
 
         interactor.toggleFavorite(movieId, newFavoriteState)
             .onSuccess { uid ->
+                // Guest: saved on the device only, nothing to share or match
+                if (uid == null) return@onSuccess
+
                 scope.launch {
                     syncFavoriteToCircleUseCase(uid, movieId, newFavoriteState)
                 }
@@ -154,7 +157,7 @@ class MovieDetailViewModel(
                 UiEvent.ShowSnackBar(
                     UIText.Resource(
                         Res.string.social_movie_match_notification,
-                        listOf(result.matchingMemberDomainModels)
+                        listOf(result.matchingMemberDomainModels.joinToString { it.displayName })
                     )
                 )
             )

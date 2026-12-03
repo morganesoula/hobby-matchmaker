@@ -7,6 +7,6 @@ data class UserProfileState(
     val profileState: UserProfileUiStateModel,
     val editableProfile: UserProfileUiModel?,
     val isEditMode: Boolean,
-    val isDeleteAccountDialogVisible: Boolean,
-    val isDeletingAccount: Boolean
+    val isSaving: Boolean = false,
+    val isDirty: Boolean = false
 )

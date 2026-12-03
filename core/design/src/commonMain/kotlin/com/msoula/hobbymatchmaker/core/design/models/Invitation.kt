@@ -8,5 +8,7 @@ data class Invitation(
     val invitationGuestPseudo: String,
     val invitationGuestAvatarUrl: String,
     val invitationTime: String,
-    val invitationStatus: String
+    val invitationStatus: String,
+    val commonMoviesCount: Int = 0,
+    val isBusy: Boolean = false
 )

@@ -1,8 +1,9 @@
 package com.msoula.hobbymatchmaker.features.profile.presentation.mappers
 
+import com.msoula.hobbymatchmaker.core.design.models.MovieCarouselItem
+import com.msoula.hobbymatchmaker.features.movies.domain.models.FavoriteMovieDomainModel
 import com.msoula.hobbymatchmaker.features.profile.domain.models.UserProfileDomainModel
 import com.msoula.hobbymatchmaker.features.profile.domain.models.UserProfileNoCircleDomainModel
-import com.msoula.hobbymatchmaker.features.profile.presentation.models.SocialMemberUiModel
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileUiModel
 
 fun UserProfileUiModel.toUserProfileDomainModel(uid: String): UserProfileDomainModel =
@@ -13,13 +14,12 @@ fun UserProfileUiModel.toUserProfileDomainModel(uid: String): UserProfileDomainM
         avatarUrl = this.avatarUrl,
         bio = this.bio,
         interests = this.interests ?: emptyList(),
-        likedMoviesCount = this.moviesLikedCount,
-        socialCircle = this.socialMembers.map { model -> model.toUserSummaryDomainModel() }
+        likedMoviesCount = this.moviesLikedCount
     )
 
 fun UserProfileNoCircleDomainModel.toUserProfileUiModel(
     likedMoviesCount: Int,
-    socialCircle: List<SocialMemberUiModel>
+    favorites: List<MovieCarouselItem>
 ): UserProfileUiModel =
     UserProfileUiModel(
         name = this.name,
@@ -28,6 +28,17 @@ fun UserProfileNoCircleDomainModel.toUserProfileUiModel(
         bio = this.bio,
         interests = this.interests,
         moviesLikedCount = likedMoviesCount,
-        socialMembersCount = socialCircle.size,
-        socialMembers = socialCircle
+        favorites = favorites
+    )
+
+fun FavoriteMovieDomainModel.toMovieCarouselItem(): MovieCarouselItem =
+    MovieCarouselItem(
+        id = id,
+        title = title,
+        overview = "",
+        coverFilePath = posterPath,
+        releaseDate = "",
+        note = 0.0,
+        isFavorite = true,
+        isShared = false
     )

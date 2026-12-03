@@ -7,8 +7,5 @@ sealed interface UserProfileUiEventModel {
     data class OnAvatarSelected(val path: String) : UserProfileUiEventModel
     data object OnSaveClicked : UserProfileUiEventModel
     data object OnEditModeClicked : UserProfileUiEventModel
-    data object OnSignUpButtonClicked : UserProfileUiEventModel
-    data object OnDeleteAccountClicked : UserProfileUiEventModel
-    data object OnDeleteAccountConfirmed : UserProfileUiEventModel
-    data object OnDeleteAccountDismissed : UserProfileUiEventModel
+    data object OnRetryClicked : UserProfileUiEventModel
 }

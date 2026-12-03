@@ -7,6 +7,7 @@ import com.msoula.hobbymatchmaker.core.navigation.presentation.Main
 import com.msoula.hobbymatchmaker.core.navigation.presentation.PickPseudo
 import com.msoula.hobbymatchmaker.core.navigation.presentation.MovieDetail
 import com.msoula.hobbymatchmaker.core.navigation.presentation.Profile
+import com.msoula.hobbymatchmaker.core.navigation.presentation.Settings
 import com.msoula.hobbymatchmaker.core.navigation.presentation.Social
 import com.msoula.hobbymatchmaker.core.navigation.presentation.Splash
 
@@ -76,6 +77,12 @@ class NavigationCallbacks(
         }
     }
 
+    val navigateToSettingsFromProfile: () -> Unit = {
+        navController.navigate(Settings) {
+            launchSingleTop = true
+        }
+    }
+
     val navigateToSocialFromMovies: () -> Unit = {
         navController.navigate(Social) {
             launchSingleTop = true
@@ -83,8 +90,8 @@ class NavigationCallbacks(
     }
 
     // Hub lives in the tab graph: keep Main on the back stack so back returns to the Hub tab
-    val navigateToProfileFromHub: () -> Unit = {
-        navController.navigate(Profile) {
+    val navigateToSocialFromHub: () -> Unit = {
+        navController.navigate(Social) {
             launchSingleTop = true
         }
     }

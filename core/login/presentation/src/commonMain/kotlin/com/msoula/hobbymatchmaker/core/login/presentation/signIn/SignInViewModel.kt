@@ -122,9 +122,13 @@ class SignInViewModel(
             }
 
             when (val credentialResult = client.getCredential()) {
-                is AppResult.Failure -> eventHandler.sendEvent(
-                    UiEvent.ShowSnackBar(defaultErrorMessageMapper.toUIText(credentialResult.error))
-                )
+                is AppResult.Failure -> {
+                    // Closing the provider's sheet is the user's choice: nothing to report
+                    if (credentialResult.error == AppError.Authentication.Canceled) return@launch
+                    eventHandler.sendEvent(
+                        UiEvent.ShowSnackBar(defaultErrorMessageMapper.toUIText(credentialResult.error))
+                    )
+                }
                 is AppResult.Success -> signInSocial(provider, credentialResult.data)
             }
         }

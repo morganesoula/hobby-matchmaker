@@ -18,7 +18,8 @@ logged user opens the app, this is the first screen that appears.
         - One tap: redirecting to the movie detail in another screen
         - Double tap: like/unlike movie according to initial state
     - When a user likes/unlikes a movie, the action is saved locally first for immediate UI
-      feedback, and then synced to the remote database (**SyncLocalFavoritesToCloudUseCase**).
+      feedback, and then synced to the remote database. On the Movies screen, **ReconcileFavoritesUseCase** restores the
+      account's remote likes locally and pushes only the missing local ones (arrayUnion, never an overwrite).
     - The app **always** checks if any data is available in cache. If not, it is fetched from the
       TMDB API and then cached.
     - Smart Caching: The app evaluates if the local cache is outdated (older than 23 hours via *

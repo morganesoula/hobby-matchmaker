@@ -4,6 +4,8 @@ import com.msoula.hobbymatchmaker.core.authentication.domain.models.AuthState
 import com.msoula.hobbymatchmaker.core.authentication.domain.useCases.FetchFirebaseUserInfoUseCase
 import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
+import com.msoula.hobbymatchmaker.core.session.domain.models.SessionState
+import com.msoula.hobbymatchmaker.core.session.domain.useCases.ObserveSessionStateUseCase
 import com.msoula.hobbymatchmaker.features.hub.domain.useCases.ObserveMatchedFriendsUseCase
 import com.msoula.hobbymatchmaker.features.hub.domain.useCases.ObserveSharedFavoriteMoviesUseCase
 import com.msoula.hobbymatchmaker.features.hub.presentation.mappers.toHubFavoriteMoviesUIModel
@@ -14,7 +16,9 @@ import com.msoula.hobbymatchmaker.features.hub.presentation.models.RecentMatches
 import com.msoula.hobbymatchmaker.features.movies.domain.useCases.ObserveFavoriteMoviesUseCase
 import com.msoula.hobbymatchmaker.features.social.domain.useCases.GetSharedMovieIdsUseCase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
@@ -23,9 +27,17 @@ class HubOrchestrator(
     private val observeMatchedFriendsUseCase: ObserveMatchedFriendsUseCase,
     private val observeSharedFavoriteMoviesUseCase: ObserveSharedFavoriteMoviesUseCase,
     private val fetchFirebaseUserInfo: FetchFirebaseUserInfoUseCase,
-    private val getSharedMovieIdsUseCase: GetSharedMovieIdsUseCase
+    private val getSharedMovieIdsUseCase: GetSharedMovieIdsUseCase,
+    private val observeSessionState: ObserveSessionStateUseCase
 ) {
     private var currentUid: String? = null
+
+    // A guest has no social circle: recent matches shows a sign-up prompt instead of a connection error
+    fun observeIsGuest(): Flow<Boolean> =
+        observeSessionState()
+            .filterNotNull()
+            .map { it is SessionState.Guest }
+            .distinctUntilChanged()
 
     fun observeFavoriteMovies(): Flow<AppResult<FavoriteMoviesSuccess, AppError>> =
         observeFavoriteMoviesUseCase().map { movies ->

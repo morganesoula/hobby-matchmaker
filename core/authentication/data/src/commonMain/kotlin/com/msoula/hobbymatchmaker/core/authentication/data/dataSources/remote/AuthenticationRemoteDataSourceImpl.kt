@@ -6,14 +6,16 @@ import com.msoula.hobbymatchmaker.core.authentication.data.models.ProviderTypeDa
 import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
 import com.msoula.hobbymatchmaker.core.common.Logger
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreCircleCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestorePseudosCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreUsersCollection
+import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_BLOCKED_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_CIRCLE_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_PSEUDOS_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_SOCIAL_INVITES_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_USERS_COLLECTION
 import com.msoula.hobbymatchmaker.core.common.flatMap
 import com.msoula.hobbymatchmaker.core.common.flatMapSuspend
-import com.msoula.hobbymatchmaker.core.common.toGenericAppError
-import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
 import com.msoula.hobbymatchmaker.core.common.safeNetworkCall
+import com.msoula.hobbymatchmaker.core.common.toGenericAppError
 import dev.gitlive.firebase.auth.AuthCredential
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.firestore.FirebaseFirestore
@@ -22,7 +24,6 @@ import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-private const val SOCIAL_INVITES_COLLECTION = "socialInvites"
 private const val AUTH_TIME_CLAIM = "auth_time"
 
 // Firebase rejects sensitive operations (account deletion) when the last sign-in is older than ~5 minutes
@@ -76,19 +77,21 @@ class AuthenticationRemoteDataSourceImpl(
     }
 
     private suspend fun deleteRemoteUserData(uid: String) {
-        val usersCollection = firestore.collection(FirestoreUsersCollection)
+        val usersCollection = firestore.collection(FIRESTORE_USERS_COLLECTION)
         val userRef = usersCollection.document(uid)
         val pseudo = userRef.get().get<String?>("information.pseudo")
 
-        val circleRefs = userRef.collection(FirestoreCircleCollection).get().documents
+        val circleRefs = userRef.collection(FIRESTORE_CIRCLE_COLLECTION).get().documents
             .map { it.reference }
-        val sentInviteRefs = firestore.collection(SOCIAL_INVITES_COLLECTION)
+        val blockedRefs = userRef.collection(FIRESTORE_BLOCKED_COLLECTION).get().documents
+            .map { it.reference }
+        val sentInviteRefs = firestore.collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
             .where { "fromUid" equalTo uid }
             .get()
             .documents
             .map { it.reference }
         val receivedInviteRefs = pseudo?.let {
-            firestore.collection(SOCIAL_INVITES_COLLECTION)
+            firestore.collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                 .where { "toPseudo" equalTo it }
                 .get()
                 .documents
@@ -100,14 +103,15 @@ class AuthenticationRemoteDataSourceImpl(
                 // Remove the user from each friend's circle, then the friend from the user's circle
                 delete(
                     usersCollection.document(memberEntry.id)
-                        .collection(FirestoreCircleCollection)
+                        .collection(FIRESTORE_CIRCLE_COLLECTION)
                         .document(uid)
                 )
                 delete(memberEntry)
             }
-            (sentInviteRefs + receivedInviteRefs).forEach { delete(it) }
+            // Reports filed about or by this user are kept for safety reviews
+            (blockedRefs + sentInviteRefs + receivedInviteRefs).forEach { delete(it) }
             // Free the pseudo so it can be picked again
-            pseudo?.let { delete(firestore.collection(FirestorePseudosCollection).document(it.lowercase())) }
+            pseudo?.let { delete(firestore.collection(FIRESTORE_PSEUDOS_COLLECTION).document(it.lowercase())) }
             delete(userRef)
         }.commit()
 
@@ -156,7 +160,7 @@ class AuthenticationRemoteDataSourceImpl(
         if (uid.isBlank()) AppResult.Success(true)
         else safeNetworkCall(connectivityChecker) {
             val snapshot = firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(uid)
                 .get()
 

@@ -2,14 +2,17 @@ package com.msoula.hobbymatchmaker.features.profile.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.msoula.hobbymatchmaker.core.authentication.domain.useCases.LogOutUseCase
-import com.msoula.hobbymatchmaker.core.common.AppError
+import com.msoula.hobbymatchmaker.core.common.AppResult
 import com.msoula.hobbymatchmaker.core.common.Logger
 import com.msoula.hobbymatchmaker.core.common.onFailure
 import com.msoula.hobbymatchmaker.core.common.onSuccess
+import com.msoula.hobbymatchmaker.core.common.toGenericAppError
+import com.msoula.hobbymatchmaker.core.design.Res
+import com.msoula.hobbymatchmaker.core.design.profile_sync_failed
+import com.msoula.hobbymatchmaker.core.design.profile_updated_message
 import com.msoula.hobbymatchmaker.core.design.util.ErrorMessageMapper
 import com.msoula.hobbymatchmaker.core.design.util.EventHandler
-import com.msoula.hobbymatchmaker.core.design.util.NavigationDestination
+import com.msoula.hobbymatchmaker.core.design.util.UIText
 import com.msoula.hobbymatchmaker.core.design.util.UiEvent
 import com.msoula.hobbymatchmaker.core.session.domain.models.SessionState
 import com.msoula.hobbymatchmaker.core.session.domain.useCases.ObserveSessionStateUseCase
@@ -20,35 +23,34 @@ import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfi
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileUiModel
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileUiStateModel
 import com.msoula.hobbymatchmaker.features.profile.presentation.orchestrators.UserProfileOrchestrator
-import com.msoula.hobbymatchmaker.features.social.domain.useCases.RefreshSocialCircleUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserProfileViewModel(
     private val userProfileInteractor: UserProfileOrchestrator,
     private val defaultMessageMapper: ErrorMessageMapper,
-    private val logOutUseCase: LogOutUseCase,
     private val upsertUserUseCase: UpsertUserProfileUseCase,
     private val syncUserUseCase: SyncUserProfileUseCase,
-    private val refreshSocialCircleUseCase: RefreshSocialCircleUseCase,
     private val observeSessionStateUseCase: ObserveSessionStateUseCase,
     externalScope: CoroutineScope? = null
 ) : ViewModel() {
 
     private val scope = externalScope ?: viewModelScope
+
+    private var observeJob: Job? = null
 
     private val eventHandler = EventHandler()
     val events = eventHandler.events
@@ -62,14 +64,23 @@ class UserProfileViewModel(
     val originalProfile: StateFlow<UserProfileUiModel?>
         field = MutableStateFlow<UserProfileUiModel?>(null)
 
-    val isDeleteAccountDialogVisible: StateFlow<Boolean>
-        field = MutableStateFlow<Boolean>(false)
-
-    val isDeletingAccount: StateFlow<Boolean>
-        field = MutableStateFlow<Boolean>(false)
-
     val screenState: StateFlow<UserProfileUiStateModel>
         field = MutableStateFlow<UserProfileUiStateModel>(UserProfileUiStateModel.Loading)
+
+    val isSaving: StateFlow<Boolean>
+        field = MutableStateFlow(false)
+
+    // True only while editing and something differs from what was on screen when editing started
+    val isDirty: StateFlow<Boolean> = combine(
+        isEditMode,
+        editableProfile,
+        originalProfile
+    ) { editing, editable, original ->
+        editing && editable != original
+    }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    // Picked photo (content URI or file path): shown as a preview, only uploaded when saving
+    private var pendingAvatarSource: String? = null
 
     private val currentUserUid: StateFlow<String?> = observeSessionStateUseCase()
         .map { state -> (state as? SessionState.Authenticated)?.uid }
@@ -78,17 +89,19 @@ class UserProfileViewModel(
     init {
         Logger.d("UserProfileViewModel created")
         observeProfile()
-        refreshProfileData()
     }
 
     private fun observeProfile() {
         Logger.d("Observing profile")
-        scope.launch {
+        observeJob?.cancel()
+        observeJob = scope.launch {
             observeSessionStateUseCase()
                 .flatMapLatest { session ->
                     when (session) {
                         is SessionState.Guest -> flowOf(UserProfileUiStateModel.Guest)
-                        is SessionState.Authenticated -> userProfileInteractor.observeCurrentUser(session.uid)
+                        is SessionState.Authenticated -> userProfileInteractor.observeCurrentUser(
+                            session.uid
+                        )
                             .map { profile ->
                                 profile?.let { UserProfileUiStateModel.Success(it) }
                                     ?: UserProfileUiStateModel.Loading
@@ -97,21 +110,19 @@ class UserProfileViewModel(
                         null -> flowOf(UserProfileUiStateModel.Loading)
                     }
                 }
+                .catch { error ->
+                    Logger.e("Failed to observe profile: ${error.message}")
+                    screenState.update {
+                        UserProfileUiStateModel.Error(
+                            defaultMessageMapper.toUIText(error.toGenericAppError())
+                        )
+                    }
+                }
                 .collect { state ->
                     screenState.update { state }
                     if (state is UserProfileUiStateModel.Success && !isEditMode.value) {
                         editableProfile.update { state.userProfile }
                     }
-                }
-        }
-    }
-
-    private fun refreshProfileData() {
-        scope.launch {
-            val uid = currentUserUid.filterNotNull().first()
-            refreshSocialCircleUseCase(uid)
-                .onFailure { error ->
-                    Logger.e("Failed to refresh profile data: $error")
                 }
         }
     }
@@ -136,17 +147,13 @@ class UserProfileViewModel(
 
             UserProfileUiEventModel.OnEditModeClicked -> toggleEditMode()
 
-            UserProfileUiEventModel.OnSignUpButtonClicked -> logOut()
-
-            UserProfileUiEventModel.OnDeleteAccountClicked ->
-                isDeleteAccountDialogVisible.update { true }
-
-            UserProfileUiEventModel.OnDeleteAccountDismissed -> {
-                if (!isDeletingAccount.value) isDeleteAccountDialogVisible.update { false }
-            }
-
-            UserProfileUiEventModel.OnDeleteAccountConfirmed -> deleteAccount()
+            UserProfileUiEventModel.OnRetryClicked -> retryObservation()
         }
+    }
+
+    private fun retryObservation() {
+        screenState.update { UserProfileUiStateModel.Loading }
+        observeProfile()
     }
 
     private fun toggleEditMode() {
@@ -155,31 +162,80 @@ class UserProfileViewModel(
     }
 
     private fun saveProfile() {
+        if (isSaving.value) return
+        val editable = editableProfile.value ?: return
+        if (!editable.isNameValid) return
+        val uid = currentUserUid.value ?: run {
+            Logger.e("SaveProfile called with null uid")
+            return
+        }
+
+        isSaving.update { true }
         scope.launch {
-            val editable = editableProfile.value ?: return@launch
-            val uid = currentUserUid.value ?: run {
-                Logger.e("SaveProfile called with null uid")
-                return@launch
-            }
-            val editableToDomain = editable.toUserProfileDomainModel(uid)
+            try {
+                var toSave = editable.copy(
+                    name = editable.name.trim(),
+                    bio = editable.bio?.trim()
+                )
 
-            upsertUserUseCase(editableToDomain)
-                .onSuccess {
-                    originalProfile.update { editable }
-
-                    eventHandler.sendEvent(UiEvent.OnDataReady("profile_updated"))
-                    launch {
-                        syncUserUseCase(editableToDomain)
-                            .onFailure {
-                                Logger.e("Failed to sync profile remotely - $uid")
-                            }
+                pendingAvatarSource?.let { source ->
+                    when (val upload = userProfileInteractor.saveAvatar(uid, source)) {
+                        is AppResult.Success -> toSave = toSave.copy(avatarUrl = upload.data)
+                        is AppResult.Failure -> {
+                            // Stay in edit mode: nothing was saved, the user can retry or cancel
+                            eventHandler.sendEvent(
+                                UiEvent.ShowSnackBar(
+                                    defaultMessageMapper.toUIText(
+                                        upload.error
+                                    )
+                                )
+                            )
+                            return@launch
+                        }
                     }
                 }
-                .onFailure { error ->
-                    eventHandler.sendEvent(
-                        UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
-                    )
-                }
+
+                val domainModel = toSave.toUserProfileDomainModel(uid)
+                upsertUserUseCase(domainModel)
+                    .onSuccess {
+                        originalProfile.update { toSave }
+                        editableProfile.update { toSave }
+                        pendingAvatarSource = null
+
+                        // Close edit mode first: the screen shows snackbars one after the other
+                        eventHandler.sendEvent(UiEvent.OnDataReady("profile_updated"))
+                        eventHandler.sendEvent(
+                            UiEvent.ShowSnackBar(
+                                UIText.Resource(
+                                    Res.string.profile_updated_message
+                                )
+                            )
+                        )
+
+                        launch {
+                            syncUserUseCase(domainModel)
+                                .onFailure {
+                                    Logger.e("Failed to sync profile remotely - $uid")
+                                    eventHandler.sendEvent(
+                                        UiEvent.ShowSnackBar(
+                                            UIText.Resource(Res.string.profile_sync_failed)
+                                        )
+                                    )
+                                }
+                        }
+                    }
+                    .onFailure { error ->
+                        eventHandler.sendEvent(
+                            UiEvent.ShowSnackBar(
+                                defaultMessageMapper.toUIText(
+                                    error
+                                )
+                            )
+                        )
+                    }
+            } finally {
+                isSaving.update { false }
+            }
         }
     }
 
@@ -188,71 +244,14 @@ class UserProfileViewModel(
         eventHandler.close()
     }
 
-    private fun logOut() {
-        scope.launch {
-            logOutUseCase()
-                .onSuccess {
-                    eventHandler.sendEvent(
-                        UiEvent.Navigate(NavigationDestination.SignIn)
-                    )
-                }
-                .onFailure { error ->
-                    eventHandler.sendEvent(
-                        UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
-                    )
-                }
-        }
-    }
-
-    private fun deleteAccount() {
-        if (isDeletingAccount.value) return
-
-        scope.launch {
-            isDeletingAccount.update { true }
-            userProfileInteractor.deleteAccount(localAvatarPath = editableProfile.value?.avatarUrl)
-                .onSuccess {
-                    isDeleteAccountDialogVisible.update { false }
-                    eventHandler.sendEvent(
-                        UiEvent.Navigate(NavigationDestination.SignIn)
-                    )
-                }
-                .onFailure { error ->
-                    Logger.e("Failed to delete account: $error")
-                    isDeleteAccountDialogVisible.update { false }
-                    eventHandler.sendEvent(
-                        UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
-                    )
-                }
-
-            isDeletingAccount.update { false }
-        }
-    }
-
     fun closeEdition() {
+        pendingAvatarSource = null
         editableProfile.update { originalProfile.value }
         isEditMode.update { false }
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onAvatarSelected(avatarPath: String) {
-        scope.launch {
-            val uid = currentUserUid.value ?: run {
-                eventHandler.sendEvent(
-                    UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(AppError.Domain.Unauthorized))
-                )
-                return@launch
-            }
-            val old = editableProfile.value?.avatarUrl
-
-            userProfileInteractor.saveAvatar(uid, old, avatarPath)
-                .onSuccess { newPath ->
-                    editableProfile.update { it?.copy(avatarUrl = newPath) }
-                }
-                .onFailure { error ->
-                    eventHandler.sendEvent(
-                        UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
-                    )
-                }
-        }
+        pendingAvatarSource = avatarPath
+        editableProfile.update { it?.copy(avatarUrl = avatarPath) }
     }
 }

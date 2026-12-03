@@ -1,9 +1,7 @@
 package com.msoula.hobbymatchmaker.core.design.organisms
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
@@ -17,18 +15,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
-import com.msoula.hobbymatchmaker.core.common.isIosPlatform
 import com.msoula.hobbymatchmaker.core.design.atoms.LoadMoreDataIndicator
 import com.msoula.hobbymatchmaker.core.design.models.MovieCarouselItem
 import com.msoula.hobbymatchmaker.core.design.molecules.MovieCard
+import com.msoula.hobbymatchmaker.core.design.theme.CardSize
 import com.msoula.hobbymatchmaker.core.design.theme.CustomSize
 import kotlinx.collections.immutable.ImmutableList
+
+// Width / height of a movie poster card
+private const val MOVIE_POSTER_ASPECT_RATIO = 2f / 3f
 
 @Composable
 fun MovieCarousel(
     modifier: Modifier = Modifier,
-    padding: PaddingValues,
     movies: ImmutableList<MovieCarouselItem>,
     isLoadingMore: Boolean = false,
     hasMorePages: Boolean = true,
@@ -37,7 +36,6 @@ fun MovieCarousel(
     onMovieDoubleTap: (id: Long) -> Unit
 ) {
     val listState = rememberLazyListState()
-    val topPadding = if (isIosPlatform()) CustomSize.Eight else padding.calculateTopPadding()
 
     val shouldLoadMore by remember(hasMorePages, isLoadingMore) {
         derivedStateOf {
@@ -54,17 +52,17 @@ fun MovieCarousel(
         if (shouldLoadMore == true) currentOnLoadMore()
     }
 
-    Box(
+    // Measured once above the list: a short carousel (phone in landscape) makes narrow cards
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .padding(
-                top = topPadding,
-                bottom = padding.calculateBottomPadding(),
-                start = padding.calculateStartPadding(LocalLayoutDirection.current),
-                end = padding.calculateEndPadding(LocalLayoutDirection.current)
-            ),
+            // The screen already pads its content with the scaffold padding:
+            // just a small gap under the top bar
+            .padding(top = CustomSize.Eight),
         contentAlignment = Alignment.Center
     ) {
+        val isCompactCard = maxHeight * MOVIE_POSTER_ASPECT_RATIO < CardSize.Width200
+
         LazyRow(
             contentPadding = PaddingValues(start = CustomSize.Eight),
             verticalAlignment = Alignment.CenterVertically,
@@ -81,7 +79,8 @@ fun MovieCarousel(
                     onDoubleTap = onMovieDoubleTap,
                     onSingleTap = onMovieSingleTap,
                     state = listState,
-                    index = index
+                    index = index,
+                    isCompact = isCompactCard
                 )
             }
 

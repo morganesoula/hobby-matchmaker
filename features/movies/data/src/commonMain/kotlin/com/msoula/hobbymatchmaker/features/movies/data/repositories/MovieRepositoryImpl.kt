@@ -125,10 +125,16 @@ class MovieRepositoryImpl(
     override suspend fun getFavoriteLocalMovieIds(): AppResult<List<Long>, AppError> =
         movieLocalDataSource.getFavoriteLocalMovieIds()
 
-    override suspend fun syncUserFavoritesRemote(
+    override suspend fun getFavoritesRemote(uid: String): AppResult<List<Long>, AppError> =
+        movieRemoteDataSource.getUserFavoriteMovies(uid)
+
+    override suspend fun addFavoritesRemote(
         uid: String,
-        localIds: List<Long>
-    ): AppResult<Unit, AppError> = movieRemoteDataSource.setUserFavoriteMovies(uid, localIds)
+        ids: List<Long>
+    ): AppResult<Unit, AppError> = movieRemoteDataSource.addUserFavoriteMovies(uid, ids)
+
+    override suspend fun clearLocalFavorites(): AppResult<Unit, AppError> =
+        movieLocalDataSource.clearAllFavorites()
 
     override suspend fun getLastMovieSyncTimestamp() =
         movieSyncPreferences.getLastSyncTimestamp()

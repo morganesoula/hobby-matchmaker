@@ -13,6 +13,11 @@ class SetCurrentUserProfileUuidUseCase(
     @OptIn(ExperimentalUuidApi::class)
     suspend operator fun invoke(authenticatedUid: String? = null): AppResult<String, AppError> {
         authenticatedUid?.let {
+            // A guest becoming an account: their local likes must be offered to the account, not pushed silently
+            if (sessionRepository.getCurrentUserUid().startsWith("guest:")) {
+                sessionRepository.setGuestLikesDecisionPending(true)
+            }
+
             return sessionRepository
                 .setCurrentUserUid(authenticatedUid)
                 .mapSuccess {

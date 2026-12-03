@@ -23,6 +23,12 @@ class AuthenticationRepositoryImpl(
 ) : AuthenticationRepository {
     override suspend fun logOut(): AppResult<Unit, AppError> =
         remoteDataSource.authenticationSignOut()
+            .flatMapSuspend {
+                // The previous account's likes and cached data must not stay on the device for the next account
+                localDataSource.clearUserData()
+                    .onFailure { error -> Logger.e("Local data cleanup after logout failed: $error") }
+                AppResult.Success(Unit)
+            }
 
     override suspend fun deleteAccount(): AppResult<Unit, AppError> =
         remoteDataSource.deleteAccount()

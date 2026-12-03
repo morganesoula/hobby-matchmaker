@@ -23,6 +23,7 @@ import com.msoula.hobbymatchmaker.core.design.icons.BootstrapSearchHeart
 import com.msoula.hobbymatchmaker.core.design.models.MovieCarouselItem
 import com.msoula.hobbymatchmaker.core.design.molecules.HubFavoriteMovie
 import com.msoula.hobbymatchmaker.core.design.molecules.NoDataCard
+import com.msoula.hobbymatchmaker.core.design.theme.CardSize
 import com.msoula.hobbymatchmaker.core.design.theme.CustomSize
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -46,8 +47,9 @@ fun HubFavoriteMovies(
     likedMovies: ImmutableList<MovieCarouselItem>,
     navigateToMovieDetail: (movieId: Long) -> Unit
 ) {
+    // Two columns on a phone in portrait, more when the section is wider (landscape, large screens)
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Adaptive(CardSize.Width150),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = CustomSize.Sixteen,

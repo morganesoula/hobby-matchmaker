@@ -1,8 +1,15 @@
 package com.msoula.hobbymatchmaker.features.moviedetail.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
@@ -10,7 +17,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.msoula.hobbymatchmaker.core.common.isIosPlatform
 import com.msoula.hobbymatchmaker.core.design.Res
@@ -18,15 +27,16 @@ import com.msoula.hobbymatchmaker.core.design.atoms.EmptyStateScreen
 import com.msoula.hobbymatchmaker.core.design.atoms.ErrorStateScreen
 import com.msoula.hobbymatchmaker.core.design.atoms.MovieDetailLoadingScreen
 import com.msoula.hobbymatchmaker.core.design.atoms.StateContainer
+import com.msoula.hobbymatchmaker.core.design.icons.MaterialIconsArrow_back
 import com.msoula.hobbymatchmaker.core.design.icons.MaterialIconsMovie_filter
 import com.msoula.hobbymatchmaker.core.design.models.Casting
 import com.msoula.hobbymatchmaker.core.design.models.EmptyStateConfig
-import com.msoula.hobbymatchmaker.core.design.molecules.BackNavigationTopBar
 import com.msoula.hobbymatchmaker.core.design.no_data
 import com.msoula.hobbymatchmaker.core.design.not_found
 import com.msoula.hobbymatchmaker.core.design.organisms.ActorSection
 import com.msoula.hobbymatchmaker.core.design.organisms.FriendSection
 import com.msoula.hobbymatchmaker.core.design.organisms.MovieDetailInformation
+import com.msoula.hobbymatchmaker.core.design.theme.IconSize
 import com.msoula.hobbymatchmaker.core.design.util.NavigationDestination
 import com.msoula.hobbymatchmaker.core.design.util.UIText
 import com.msoula.hobbymatchmaker.core.design.util.UiState
@@ -61,31 +71,33 @@ fun MovieDetailContent(
                 }
             )
         },
-        topBar = {
-            if (isIosPlatform()) {
-                BackNavigationTopBar(onBack = { onNavigate(NavigationDestination.Movies) })
-            }
-        }
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
+        // No top padding: the poster starts at the very top of the screen, under the status bar.
+        Box(modifier = Modifier.fillMaxSize()) {
             StateContainer(
                 state = movieDetailState,
-                onLoading = { MovieDetailLoadingScreen() },
+                onLoading = {
+                    Box(modifier = Modifier.padding(padding)) { MovieDetailLoadingScreen() }
+                },
                 onEmpty = {
-                    EmptyStateScreen(
-                        config = EmptyStateConfig(
-                            icon = MaterialIconsMovie_filter,
-                            title = UIText.Resource(Res.string.no_data),
-                            description = UIText.Resource(Res.string.not_found)
+                    Box(modifier = Modifier.padding(padding)) {
+                        EmptyStateScreen(
+                            config = EmptyStateConfig(
+                                icon = MaterialIconsMovie_filter,
+                                title = UIText.Resource(Res.string.no_data),
+                                description = UIText.Resource(Res.string.not_found)
+                            )
                         )
-                    )
+                    }
                 },
                 onError = { error, hint ->
-                    ErrorStateScreen(
-                        error = error,
-                        hint = hint,
-                        onRetry = retryObservation
-                    )
+                    Box(modifier = Modifier.padding(padding)) {
+                        ErrorStateScreen(
+                            error = error,
+                            hint = hint,
+                            onRetry = retryObservation
+                        )
+                    }
                 },
                 onSuccess = { movie ->
                     val movieWithCast = movie.takeIf { it.hasCast }
@@ -131,6 +143,35 @@ fun MovieDetailContent(
                     )
                 }
             )
+
+            // iOS has no system back gesture handler here: the arrow sits on top of the poster.
+            if (isIosPlatform()) {
+                MovieDetailBackButton(
+                    onBack = { onNavigate(NavigationDestination.Movies) },
+                    modifier = Modifier.align(Alignment.TopStart)
+                )
+            }
         }
+    }
+}
+
+@Composable
+internal fun MovieDetailBackButton(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    IconButton(
+        onClick = onBack,
+        modifier = modifier
+            .statusBarsPadding()
+            .padding(10.dp)
+            .size(IconSize.FortyEight)
+            .background(color = Color.Black.copy(alpha = 0.3f), shape = CircleShape)
+    ) {
+        Icon(
+            imageVector = MaterialIconsArrow_back,
+            contentDescription = "Back",
+            tint = MaterialTheme.colorScheme.onSurface
+        )
     }
 }

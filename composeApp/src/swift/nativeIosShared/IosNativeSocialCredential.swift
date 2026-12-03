@@ -23,7 +23,8 @@ import UIKit
 
         GIDSignIn.sharedInstance.signIn(withPresenting: vc) { signInResult, error in
             if let error = error {
-                completion(nil, nil, NSError(domain: "apple.com", code: -1, userInfo: [NSLocalizedDescriptionKey: error.localizedDescription]))
+                // Keep Google's own domain and code: Kotlin tells a cancel (GIDSignInError.canceled) from a failure
+                completion(nil, nil, error as NSError)
                 return
             }
 

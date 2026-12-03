@@ -62,6 +62,11 @@ class MovieLocalDataSourceImpl(private val movieDAO: MovieDAOImpl) : MovieLocalD
             movieDAO.getFavoriteLocalMovieIds()
         }
 
+    override suspend fun clearAllFavorites(): AppResult<Unit, AppError> =
+        safeCallStorage {
+            movieDAO.resetAllFavorites()
+        }
+
     override fun observeFavoriteMovies(): Flow<List<FavoriteMovieLocalDataModel>> =
         movieDAO.observeFavoriteMovies()
             .map { movies -> movies.map { it.toFavoriteMovieDataModel() } }
