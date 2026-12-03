@@ -123,7 +123,6 @@ fun MovieContent(
                 },
                 onSuccess = { movies ->
                     MovieCarousel(
-                        padding = padding,
                         movies = movies.toImmutableList().toCarouselItems(),
                         isLoadingMore = paginationState.isLoadingMore,
                         hasMorePages = paginationState.hasMorePages,

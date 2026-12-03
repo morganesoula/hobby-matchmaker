@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.msoula.hobbymatchmaker.core.common.isIosPlatform
 import com.msoula.hobbymatchmaker.core.design.atoms.LoadMoreDataIndicator
 import com.msoula.hobbymatchmaker.core.design.models.MovieCarouselItem
 import com.msoula.hobbymatchmaker.core.design.molecules.MovieCard
@@ -29,7 +28,6 @@ private const val MoviePosterAspectRatio = 2f / 3f
 @Composable
 fun MovieCarousel(
     modifier: Modifier = Modifier,
-    padding: PaddingValues,
     movies: ImmutableList<MovieCarouselItem>,
     isLoadingMore: Boolean = false,
     hasMorePages: Boolean = true,
@@ -38,7 +36,6 @@ fun MovieCarousel(
     onMovieDoubleTap: (id: Long) -> Unit
 ) {
     val listState = rememberLazyListState()
-    val topPadding = if (isIosPlatform()) CustomSize.Eight else padding.calculateTopPadding()
 
     val shouldLoadMore by remember(hasMorePages, isLoadingMore) {
         derivedStateOf {
@@ -59,8 +56,8 @@ fun MovieCarousel(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            // The screen already pads its content with the scaffold padding: only the top is adjusted here
-            .padding(top = topPadding),
+            // The screen already pads its content with the scaffold padding: just a small gap under the top bar
+            .padding(top = CustomSize.Eight),
         contentAlignment = Alignment.Center
     ) {
         val isCompactCard = maxHeight * MoviePosterAspectRatio < CardSize.Width200
