@@ -4,10 +4,22 @@
 # Usage:
 #   ./scripts/run-ios.sh            # Swift build + install + launch (uses the XCFramework already on disk)
 #   ./scripts/run-ios.sh --kotlin   # rebuild the Kotlin XCFramework first (after shared Kotlin changes)
+#   ./scripts/run-ios.sh --logs     # stay attached and print the app logs (like the Xcode console); Ctrl+C stops the app
+# Options can be combined: ./scripts/run-ios.sh --kotlin --logs
 #
 # The iPhone must be plugged in, unlocked, with Developer Mode on.
 # Override the device with IOS_DEVICE_ID=<udid> if several iPhones are connected.
 set -euo pipefail
+
+WITH_KOTLIN=false
+WITH_LOGS=false
+for arg in "$@"; do
+    case "$arg" in
+        --kotlin) WITH_KOTLIN=true ;;
+        --logs)   WITH_LOGS=true ;;
+        *) echo "Unknown option: $arg (use --kotlin and/or --logs)" >&2; exit 1 ;;
+    esac
+done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT="$ROOT/iosApp/iosApp.xcodeproj"
@@ -46,7 +58,7 @@ fi
 echo "▸ iPhone: $DEVICE_ID"
 
 # 2. Optional: rebuild the Kotlin XCFramework.
-if [[ "${1:-}" == "--kotlin" ]]; then
+if [[ "$WITH_KOTLIN" == true ]]; then
     echo "▸ Building the Kotlin XCFramework..."
     (cd "$ROOT" && ./gradlew :composeApp:assembleComposeAppDebugXCFramework -PiosDeviceOnly -q)
 fi
@@ -66,5 +78,13 @@ xcodebuild build \
 echo "▸ Installing..."
 xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH" >/dev/null
 echo "▸ Launching..."
-xcrun devicectl device process launch --terminate-existing --device "$DEVICE_ID" "$BUNDLE_ID" >/dev/null
-echo "✓ HobbyMatchMaker is running on the iPhone."
+if [[ "$WITH_LOGS" == true ]]; then
+    echo "✓ HobbyMatchMaker is running on the iPhone. Logs below, Ctrl+C stops the app."
+    # OS_ACTIVITY_DT_MODE makes NSLog also write to stderr, as under the Xcode debugger.
+    xcrun devicectl device process launch --terminate-existing --console \
+        --environment-variables '{"OS_ACTIVITY_DT_MODE": "YES"}' \
+        --device "$DEVICE_ID" "$BUNDLE_ID"
+else
+    xcrun devicectl device process launch --terminate-existing --device "$DEVICE_ID" "$BUNDLE_ID" >/dev/null
+    echo "✓ HobbyMatchMaker is running on the iPhone."
+fi
