@@ -158,7 +158,10 @@ fun ActiveCircleCard(
                 text = when (slotsLeft) {
                     0 -> stringResource(Res.string.social_active_circle_full)
                     1 -> stringResource(Res.string.social_active_circle_slot_available)
-                    else -> stringResource(Res.string.social_active_circle_slots_available, slotsLeft)
+                    else -> stringResource(
+                        Res.string.social_active_circle_slots_available,
+                        slotsLeft
+                    )
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -192,7 +195,10 @@ fun SocialTabRow(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(CustomSize.Sixteen - CustomSize.Four))
-                    .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceContainer
+                    )
                     .clickable { onTabSelected(index) }
                     .padding(vertical = CustomSize.Eight),
                 horizontalArrangement = Arrangement.Center,
@@ -203,7 +209,8 @@ fun SocialTabRow(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (selected) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 SpacerWidth4()
                 Text(
@@ -212,11 +219,16 @@ fun SocialTabRow(
                     modifier = Modifier
                         .clip(RoundedCornerShape(CustomSize.Eight))
                         .background(
-                            if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = .2f)
-                            else MaterialTheme.colorScheme.surfaceVariant
+                            if (selected) MaterialTheme.colorScheme.onPrimary.copy(
+                                alpha = .2f
+                            ) else MaterialTheme.colorScheme.surfaceVariant
                         )
-                        .padding(horizontal = CustomSize.Eight - CustomSize.Two, vertical = CustomSize.Two),
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        .padding(
+                            horizontal = CustomSize.Eight - CustomSize.Two,
+                            vertical = CustomSize.Two
+                        ),
+                    color = if (selected) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

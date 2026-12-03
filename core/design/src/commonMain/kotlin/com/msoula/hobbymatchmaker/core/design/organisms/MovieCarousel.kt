@@ -1,6 +1,5 @@
 package com.msoula.hobbymatchmaker.core.design.organisms
 
-import com.msoula.hobbymatchmaker.core.design.theme.CardSize
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +18,12 @@ import androidx.compose.ui.Modifier
 import com.msoula.hobbymatchmaker.core.design.atoms.LoadMoreDataIndicator
 import com.msoula.hobbymatchmaker.core.design.models.MovieCarouselItem
 import com.msoula.hobbymatchmaker.core.design.molecules.MovieCard
+import com.msoula.hobbymatchmaker.core.design.theme.CardSize
 import com.msoula.hobbymatchmaker.core.design.theme.CustomSize
 import kotlinx.collections.immutable.ImmutableList
 
 // Width / height of a movie poster card
-private const val MoviePosterAspectRatio = 2f / 3f
+private const val MOVIE_POSTER_ASPECT_RATIO = 2f / 3f
 
 @Composable
 fun MovieCarousel(
@@ -56,11 +56,12 @@ fun MovieCarousel(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            // The screen already pads its content with the scaffold padding: just a small gap under the top bar
+            // The screen already pads its content with the scaffold padding:
+            // just a small gap under the top bar
             .padding(top = CustomSize.Eight),
         contentAlignment = Alignment.Center
     ) {
-        val isCompactCard = maxHeight * MoviePosterAspectRatio < CardSize.Width200
+        val isCompactCard = maxHeight * MOVIE_POSTER_ASPECT_RATIO < CardSize.Width200
 
         LazyRow(
             contentPadding = PaddingValues(start = CustomSize.Eight),

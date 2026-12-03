@@ -1,14 +1,8 @@
 package com.msoula.hobbymatchmaker.features.profile.presentation
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import com.msoula.hobbymatchmaker.core.design.settings_open_cd
-import com.msoula.hobbymatchmaker.core.design.icons.LucideSettings
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
@@ -16,8 +10,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -27,11 +25,12 @@ import com.msoula.hobbymatchmaker.core.design.Res
 import com.msoula.hobbymatchmaker.core.design.atoms.ErrorStateScreen
 import com.msoula.hobbymatchmaker.core.design.atoms.ProfileLoadingScreen
 import com.msoula.hobbymatchmaker.core.design.edit_profile_basic_information_requirements_no_number
+import com.msoula.hobbymatchmaker.core.design.edit_profile_basic_information_requirements_not_empty
+import com.msoula.hobbymatchmaker.core.design.icons.LucideSettings
 import com.msoula.hobbymatchmaker.core.design.models.ProfileHeaderUiModel
 import com.msoula.hobbymatchmaker.core.design.molecules.BackNavigationTopBar
 import com.msoula.hobbymatchmaker.core.design.molecules.EditProfileTopBar
 import com.msoula.hobbymatchmaker.core.design.molecules.ValidationRequirement
-import com.msoula.hobbymatchmaker.core.design.edit_profile_basic_information_requirements_not_empty
 import com.msoula.hobbymatchmaker.core.design.organisms.AuthentifiedProfileHeader
 import com.msoula.hobbymatchmaker.core.design.organisms.DiscardChangesDialog
 import com.msoula.hobbymatchmaker.core.design.organisms.GenericProfileBackground
@@ -43,8 +42,7 @@ import com.msoula.hobbymatchmaker.core.design.organisms.ProfileInterestsEmptySec
 import com.msoula.hobbymatchmaker.core.design.organisms.ProfileInterestsSection
 import com.msoula.hobbymatchmaker.core.design.profile_pseudo_copied
 import com.msoula.hobbymatchmaker.core.design.profile_share_message
-import com.msoula.hobbymatchmaker.core.design.util.rememberShareText
-import org.jetbrains.compose.resources.getString
+import com.msoula.hobbymatchmaker.core.design.settings_open_cd
 import com.msoula.hobbymatchmaker.core.design.templates.CompleteProfileLayout
 import com.msoula.hobbymatchmaker.core.design.templates.EditableProfileLayout
 import com.msoula.hobbymatchmaker.core.design.templates.GuestSignUpPrompt
@@ -52,6 +50,7 @@ import com.msoula.hobbymatchmaker.core.design.util.NavigationDestination
 import com.msoula.hobbymatchmaker.core.design.util.PlatformBackHandler
 import com.msoula.hobbymatchmaker.core.design.util.RetryPolicy
 import com.msoula.hobbymatchmaker.core.design.util.UIErrorHint
+import com.msoula.hobbymatchmaker.core.design.util.rememberShareText
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileActions
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileState
 import com.msoula.hobbymatchmaker.features.profile.presentation.models.UserProfileUiEventModel
@@ -63,6 +62,7 @@ import io.github.vinceglb.filekit.path
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -157,10 +157,14 @@ fun UserProfileContent(
                         showBackArrow = isIosPlatform(),
                         actions = {
                             if (showSettings) {
-                                IconButton(onClick = { userProfileActions.onNavigate(NavigationDestination.Settings) }) {
+                                IconButton(onClick = {
+                                    userProfileActions.onNavigate(NavigationDestination.Settings)
+                                }) {
                                     Icon(
                                         imageVector = LucideSettings,
-                                        contentDescription = stringResource(Res.string.settings_open_cd),
+                                        contentDescription = stringResource(
+                                            Res.string.settings_open_cd
+                                        ),
                                         tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -221,11 +225,14 @@ fun UserProfileContent(
                                 },
                                 editInterestsSection = {
                                     ProfileEditInterestsForm(
-                                        interests = currentEditableProfile.interests?.toImmutableList()
-                                            ?: persistentListOf(),
+                                        interests =
+                                            currentEditableProfile.interests?.toImmutableList()
+                                                ?: persistentListOf(),
                                         onInterestChanged = {
                                             userProfileActions.onEvent(
-                                                UserProfileUiEventModel.OnInterestsChanged(it)
+                                                UserProfileUiEventModel.OnInterestsChanged(
+                                                    it
+                                                )
                                             )
                                         }
                                     )
@@ -237,7 +244,12 @@ fun UserProfileContent(
                     GenericProfileBackground(
                         padding = padding
                     ) {
-                        val openEditMode = { userProfileActions.onEvent(UserProfileUiEventModel.OnEditModeClicked) }
+                        val openEditMode =
+                            {
+                                userProfileActions.onEvent(
+                                    UserProfileUiEventModel.OnEditModeClicked
+                                )
+                            }
                         val isNewProfile = profile.bio.isNullOrBlank() &&
                             profile.favorites.isEmpty() &&
                             profile.interests.isNullOrEmpty()
@@ -254,14 +266,27 @@ fun UserProfileContent(
                                     showShareHint = isNewProfile,
                                     onChangePhotoClicked = openEditMode,
                                     onCopyPseudoClicked = {
-                                        clipboardManager.setText(AnnotatedString("@${profile.pseudo}"))
-                                        coroutineScope.launch { snackBarHostState.showSnackbar(pseudoCopiedMessage) }
+                                        clipboardManager.setText(
+                                            AnnotatedString(
+                                                "@${profile.pseudo}"
+                                            )
+                                        )
+                                        coroutineScope.launch {
+                                            snackBarHostState.showSnackbar(
+                                                pseudoCopiedMessage
+                                            )
+                                        }
                                     },
                                     onAddBioClicked = openEditMode,
                                     onEditProfileClicked = openEditMode,
                                     onShareProfileClicked = {
                                         coroutineScope.launch {
-                                            shareText(getString(Res.string.profile_share_message, profile.pseudo))
+                                            shareText(
+                                                getString(
+                                                    Res.string.profile_share_message,
+                                                    profile.pseudo
+                                                )
+                                            )
                                         }
                                     }
                                 )
@@ -270,11 +295,23 @@ fun UserProfileContent(
                                 ProfileFavoritesSection(
                                     favorites = profile.favorites.toImmutableList(),
                                     favoritesCount = profile.moviesLikedCount,
-                                    onSeeAllClicked = { userProfileActions.onNavigate(NavigationDestination.Movies) },
-                                    onMovieClicked = { movieId ->
-                                        userProfileActions.onNavigate(NavigationDestination.MovieDetail(movieId))
+                                    onSeeAllClicked = {
+                                        userProfileActions.onNavigate(
+                                            NavigationDestination.Movies
+                                        )
                                     },
-                                    onDiscoverClicked = { userProfileActions.onNavigate(NavigationDestination.Movies) }
+                                    onMovieClicked = { movieId ->
+                                        userProfileActions.onNavigate(
+                                            NavigationDestination.MovieDetail(
+                                                movieId
+                                            )
+                                        )
+                                    },
+                                    onDiscoverClicked = {
+                                        userProfileActions.onNavigate(
+                                            NavigationDestination.Movies
+                                        )
+                                    }
                                 )
                             },
                             interestsSection = {

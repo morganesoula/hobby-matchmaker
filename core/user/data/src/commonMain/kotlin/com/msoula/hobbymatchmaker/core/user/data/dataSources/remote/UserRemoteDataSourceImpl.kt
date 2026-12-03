@@ -2,8 +2,8 @@ package com.msoula.hobbymatchmaker.core.user.data.dataSources.remote
 
 import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreUsersCollection
 import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_USERS_COLLECTION
 import com.msoula.hobbymatchmaker.core.common.safeNetworkCall
 import com.msoula.hobbymatchmaker.core.user.domain.models.UserSummaryDomainModel
 import dev.gitlive.firebase.firestore.FieldPath
@@ -18,7 +18,7 @@ class UserRemoteDataSourceImpl(
 
     override fun observeUser(uid: String): Flow<UserSummaryDomainModel?> =
         firestore
-            .collection(FirestoreUsersCollection)
+            .collection(FIRESTORE_USERS_COLLECTION)
             .document(uid)
             .snapshots
             .map { doc ->
@@ -36,7 +36,7 @@ class UserRemoteDataSourceImpl(
     override suspend fun getUser(uid: String): AppResult<UserSummaryDomainModel?, AppError> =
         safeNetworkCall(connectivityChecker) {
             val doc = firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(uid)
                 .get()
 
@@ -56,7 +56,7 @@ class UserRemoteDataSourceImpl(
             if (uids.isEmpty()) emptyMap()
             else {
                 val documents = firestore
-                    .collection(FirestoreUsersCollection)
+                    .collection(FIRESTORE_USERS_COLLECTION)
                     .where {
                         FieldPath.documentId inArray uids
                     }

@@ -62,6 +62,8 @@
             <option value="$PROJECT_DIR$/features/profile/data" />
             <option value="$PROJECT_DIR$/features/profile/domain" />
             <option value="$PROJECT_DIR$/features/profile/presentation" />
+            <option value="$PROJECT_DIR$/features/settings" />
+            <option value="$PROJECT_DIR$/features/settings/presentation" />
             <option value="$PROJECT_DIR$/features/social" />
             <option value="$PROJECT_DIR$/features/social/data" />
             <option value="$PROJECT_DIR$/features/social/domain" />

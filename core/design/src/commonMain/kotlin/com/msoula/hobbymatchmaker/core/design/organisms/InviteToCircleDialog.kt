@@ -137,7 +137,8 @@ internal fun CandidateList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .12f) else MaterialTheme.colorScheme.surface,
+                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = .12f)
+                        else MaterialTheme.colorScheme.surface,
                         RoundedCornerShape((CustomSize.Eight + CustomSize.Four))
                     )
                     .selectable(

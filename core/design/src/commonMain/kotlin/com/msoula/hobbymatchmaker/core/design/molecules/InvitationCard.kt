@@ -99,8 +99,10 @@ fun SentInvitationCard(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(
                     modifier = Modifier
-                        .border(1.dp, statusColor.copy(alpha = .4f), RoundedCornerShape(CustomSize.Sixteen))
-                        .background(statusColor.copy(alpha = .15f), RoundedCornerShape(CustomSize.Sixteen))
+                        .border(1.dp, statusColor.copy(alpha = .4f),
+                            RoundedCornerShape(CustomSize.Sixteen))
+                        .background(statusColor.copy(alpha = .15f),
+                            RoundedCornerShape(CustomSize.Sixteen))
                         .padding(horizontal = CustomSize.Eight, vertical = CustomSize.Four),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(CustomSize.Four)
@@ -123,7 +125,9 @@ fun SentInvitationCard(
                     TextButton(
                         onClick = { onCancelInvitationClick(invitationId) },
                         enabled = !isBusy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     ) {
                         Icon(
                             imageVector = MaterialIconsClose,
@@ -142,7 +146,9 @@ fun SentInvitationCard(
                     TextButton(
                         onClick = { onDismissInvitationClick(invitationId) },
                         enabled = !isBusy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     ) {
                         Text(
                             text = stringResource(Res.string.social_sent_requests_dismiss_text),
@@ -205,11 +211,15 @@ fun ReceivedInvitationCard(
                 horizontalArrangement = Arrangement.spacedBy(CustomSize.Eight)
             ) {
                 Button(
-                    onClick = { onAcceptInvitationClick(invitationId, guestUid) },
+                    onClick = {
+                        onAcceptInvitationClick(invitationId, guestUid)
+                    },
                     enabled = !isBusy,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(CustomSize.Sixteen),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
                 ) {
                     Icon(
                         imageVector = BootstrapCheck,
@@ -228,9 +238,13 @@ fun ReceivedInvitationCard(
                     onClick = { onDeclineInvitationClick(invitationId) },
                     enabled = !isBusy,
                     modifier = Modifier.weight(1f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .4f)),
+                    border = BorderStroke(1.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = .4f)
+                    ),
                     shape = RoundedCornerShape(CustomSize.Sixteen),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
                 ) {
                     Icon(
                         imageVector = MaterialIconsClose,

@@ -7,10 +7,8 @@ import com.msoula.hobbymatchmaker.core.common.AppResult
 import com.msoula.hobbymatchmaker.core.common.Logger
 import com.msoula.hobbymatchmaker.core.common.onFailure
 import com.msoula.hobbymatchmaker.core.common.onSuccess
-import com.msoula.hobbymatchmaker.core.design.models.InviteSearchStatus
-import com.msoula.hobbymatchmaker.core.design.util.ErrorMessageMapper
-import com.msoula.hobbymatchmaker.core.design.util.EventHandler
 import com.msoula.hobbymatchmaker.core.design.Res
+import com.msoula.hobbymatchmaker.core.design.models.InviteSearchStatus
 import com.msoula.hobbymatchmaker.core.design.social_invite_accepted_success
 import com.msoula.hobbymatchmaker.core.design.social_invite_canceled_success
 import com.msoula.hobbymatchmaker.core.design.social_invite_declined_success
@@ -18,6 +16,8 @@ import com.msoula.hobbymatchmaker.core.design.social_invite_sent_success
 import com.msoula.hobbymatchmaker.core.design.social_member_removed_success
 import com.msoula.hobbymatchmaker.core.design.social_user_blocked_success
 import com.msoula.hobbymatchmaker.core.design.social_user_reported_success
+import com.msoula.hobbymatchmaker.core.design.util.ErrorMessageMapper
+import com.msoula.hobbymatchmaker.core.design.util.EventHandler
 import com.msoula.hobbymatchmaker.core.design.util.UIText
 import com.msoula.hobbymatchmaker.core.design.util.UiEvent
 import com.msoula.hobbymatchmaker.core.design.util.UiState
@@ -42,10 +42,10 @@ import com.msoula.hobbymatchmaker.features.social.presentation.models.SocialUiEv
 import com.msoula.hobbymatchmaker.features.social.presentation.models.SocialUserSummaryUiModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
-import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -53,15 +53,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val SEARCH_DEBOUNCE_MILLIS = 300L
 
@@ -100,7 +101,9 @@ class SocialViewModel(
     private val currentUserPseudo: String?
         get() = currentUserProfile.value?.pseudo
 
-    private val foundUsers = MutableStateFlow<ImmutableList<SocialUserSummaryUiModel>>(persistentListOf())
+    private val foundUsers = MutableStateFlow<ImmutableList<SocialUserSummaryUiModel>>(
+        persistentListOf()
+    )
     private var searchJob: Job? = null
 
     private val retryTrigger = MutableStateFlow(0)
@@ -116,7 +119,9 @@ class SocialViewModel(
                 .map { it.guestPseudo.lowercase() }
                 .toSet()
 
-            users.map { it.copy(isInvited = it.pseudo.lowercase() in pendingPseudos) }.toImmutableList()
+            users.map {
+                it.copy(isInvited = it.pseudo.lowercase() in pendingPseudos)
+            }.toImmutableList()
         }.stateIn(scope, SharingStarted.Eagerly, persistentListOf())
 
     // Lets the invite dialog tell "still searching" from "nothing found"
@@ -126,17 +131,21 @@ class SocialViewModel(
     val incomingInvites: StateFlow<UiState<ImmutableList<InviteUiModel>>>
         field = MutableStateFlow<UiState<ImmutableList<InviteUiModel>>>(UiState.Loading)
 
-    val circleMembers: StateFlow<ImmutableList<CircleMemberUiModel>> = combine(sessionState, retryTrigger) { state, _ -> state }
-        .flatMapLatest { state ->
-            when (state) {
-                is SessionState.Authenticated -> socialUseCases.observeSocialCircleUseCase(state.uid)
-                    .map { members -> members.map { it.toCircleMemberUiModel() }.toImmutableList() }
-                    .catch { Logger.e("Failed to observe social circle: $it") }
+    val circleMembers: StateFlow<ImmutableList<CircleMemberUiModel>> =
+        combine(sessionState, retryTrigger) { state, _ -> state }
+            .flatMapLatest { state ->
+                when (state) {
+                    is SessionState.Authenticated ->
+                        socialUseCases.observeSocialCircleUseCase(state.uid)
+                            .map { members ->
+                                members.map { it.toCircleMemberUiModel() }.toImmutableList()
+                            }
+                            .catch { Logger.e("Failed to observe social circle: $it") }
 
-                else -> flowOf(persistentListOf())
+                    else -> flowOf(persistentListOf())
+                }
             }
-        }
-        .stateIn(scope, SharingStarted.Eagerly, persistentListOf())
+            .stateIn(scope, SharingStarted.Eagerly, persistentListOf())
 
     val busyInviteIds: StateFlow<ImmutableSet<String>>
         field = MutableStateFlow<ImmutableSet<String>>(persistentSetOf())
@@ -156,7 +165,11 @@ class SocialViewModel(
                         is SessionState.Authenticated ->
                             socialUseCases.observeSentInvitesUseCase(state.uid)
 
-                        else -> flowOf(AppResult.Success(ObserveSentInvitesSuccess.Empty))
+                        else -> flowOf(
+                            AppResult.Success(
+                                ObserveSentInvitesSuccess.Empty
+                            )
+                        )
                     }
                 }
                 .collect { result ->
@@ -173,7 +186,9 @@ class SocialViewModel(
                     if (pseudo.isNullOrEmpty() || uid == null) {
                         flowOf(AppResult.Success(ObserveIncomingInvitesSuccess.Empty))
                     } else {
-                        socialUseCases.observeIncomingInvitesUseCase(uid, pseudo)
+                        socialUseCases.observeIncomingInvitesUseCase(
+                            uid, pseudo
+                        )
                     }
                 }
                 .collect { result ->
@@ -190,11 +205,17 @@ class SocialViewModel(
                         is SessionState.Authenticated -> {
                             val uid = state.uid
                             socialUseCases.refreshSocialCircleUseCase(uid)
-                                .onFailure { Logger.e("Failed to refresh social circle: $it") }
+                                .onFailure {
+                                    Logger.e("Failed to refresh social circle: $it")
+                                }
                             socialUseCases.refreshIncomingInvitesUseCase(uid)
-                                .onFailure { Logger.e("Failed to refresh incoming invites: $it") }
+                                .onFailure {
+                                    Logger.e("Failed to refresh incoming invites: $it")
+                                }
                             socialUseCases.refreshSentInvitesUseCase(uid)
-                                .onFailure { Logger.e("Failed to refresh sent invites: $it") }
+                                .onFailure {
+                                    Logger.e("Failed to refresh sent invites: $it")
+                                }
                         }
 
                         else -> {}
@@ -203,13 +224,15 @@ class SocialViewModel(
         }
     }
 
-    private inline fun <reified T> AppResult<T, AppError>.toInvitesUiState(): UiState<ImmutableList<InviteUiModel>> =
+    private inline fun <reified T> AppResult<T, AppError>.toInvitesUiState():
+        UiState<ImmutableList<InviteUiModel>> =
         toUIState(defaultMessageMapper) { data ->
             when (data) {
                 is ObserveSentInvitesSuccess.Empty,
                 is ObserveIncomingInvitesSuccess.Empty -> UiState.Empty
 
-                // Accepted invites are people already in the circle, so only pending and declined are listed
+                // Accepted invites are people already in the circle,
+                // so only pending and declined are listed
                 is ObserveSentInvitesSuccess.Success -> data.invites
                     .map { it.toSentInviteUiModel() }
                     .filter { it.inviteStatus != InviteStatusUiModel.ACCEPTED }
@@ -290,9 +313,13 @@ class SocialViewModel(
                 scope.launch {
                     currentUserUid?.let { uid ->
                         socialUseCases.refreshIncomingInvitesUseCase(uid)
-                            .onFailure { Logger.e("Retry: failed to refresh incoming invites: $it") }
+                            .onFailure {
+                                Logger.e("Retry: failed to refresh incoming invites: $it")
+                            }
                         socialUseCases.refreshSentInvitesUseCase(uid)
-                            .onFailure { Logger.e("Retry: failed to refresh sent invites: $it") }
+                            .onFailure {
+                                Logger.e("Retry: failed to refresh sent invites: $it")
+                            }
                     }
                 }
             }
@@ -310,9 +337,10 @@ class SocialViewModel(
         }
 
         searchStatus.update { InviteSearchStatus.Searching }
-        // A newer query cancels this job before Done is set, so only the last search ends the spinner
+        // A newer query cancels this job before Done is set,
+        // so only the last search ends the spinner
         searchJob = scope.launch {
-            delay(SEARCH_DEBOUNCE_MILLIS)
+            delay(SEARCH_DEBOUNCE_MILLIS.milliseconds)
             searchUsers(query)
             searchStatus.update { InviteSearchStatus.Done }
         }
@@ -335,14 +363,18 @@ class SocialViewModel(
         if (uid == null) {
             Logger.e("inviteToSocialCircle: currentUserUid is null, aborting")
             eventHandler.sendEvent(
-                UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(AppError.Domain.Unauthorized))
+                UiEvent.ShowSnackBar(
+                    defaultMessageMapper.toUIText(
+                        AppError.Domain.Unauthorized
+                    )
+                )
             )
             return
         }
 
-        Logger.d("inviteToSocialCircle: sending invite to pseudo=$pseudo, uid=$uid, ownerPseudo=$currentUserPseudo")
-
-        socialUseCases.sendInvitesUseCase(uid, currentUserPseudo, pseudo, name)
+        socialUseCases.sendInvitesUseCase(
+            uid, currentUserPseudo, pseudo, name
+        )
             .onSuccess {
                 Logger.d("inviteToSocialCircle: invite sent successfully to $pseudo")
                 socialUseCases.refreshSentInvitesUseCase(uid)
@@ -352,7 +384,9 @@ class SocialViewModel(
                 eventHandler.sendEvent(successSnackBar(Res.string.social_invite_sent_success))
             }
             .onFailure { error ->
-                Logger.e("inviteToSocialCircle: failed to send invite to $pseudo — $error")
+                Logger.e(
+                    "inviteToSocialCircle: failed to send invite to $pseudo — $error"
+                )
                 eventHandler.sendEvent(
                     UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
                 )
@@ -384,7 +418,9 @@ class SocialViewModel(
             .onSuccess {
                 currentUserUid?.let { uid ->
                     socialUseCases.refreshSentInvitesUseCase(uid)
-                        .onFailure { Logger.e("Failed to refresh sent invites after dismiss: $it") }
+                        .onFailure {
+                            Logger.e("Failed to refresh sent invites after dismiss: $it")
+                        }
                 }
             }
             .onFailure { error ->
@@ -400,44 +436,10 @@ class SocialViewModel(
                 currentUserUid?.let { uid ->
                     socialUseCases.refreshIncomingInvitesUseCase(uid)
                         .onFailure {
-                            Logger.e("Failed to refresh incoming invites after decline: $it")
-                        }
-                }
-            }
-            .onFailure { error ->
-                eventHandler.sendEvent(
-                    UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
-                )
-            }
-    }
-
-    private suspend fun acceptInvitation(inviteId: String, guestUid: String) = runExclusive(inviteId) {
-        val ownerUid = currentUserUid ?: run {
-            eventHandler.sendEvent(
-                UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(AppError.Domain.Unauthorized))
-            )
-            return@runExclusive
-        }
-
-        socialUseCases.checkSocialCircleLimitUseCase(ownerUid, guestUid)
-            .onSuccess { slotAvailable ->
-                if (slotAvailable) {
-                    socialUseCases.acceptInviteUseCase(inviteId, ownerUid, guestUid)
-                        .onSuccess {
-                            Logger.d("Invitation $inviteId accept successfully")
-                            eventHandler.sendEvent(successSnackBar(Res.string.social_invite_accepted_success))
-                            socialUseCases.refreshIncomingInvitesUseCase(ownerUid)
-                                .onFailure {
-                                    Logger.e("Failed to refresh incoming invites after accept: $it")
-                                }
-                        }
-                        .onFailure { error ->
-                            eventHandler.sendEvent(
-                                UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
+                            Logger.e(
+                                "Failed to refresh incoming invites after decline: $it"
                             )
                         }
-                } else {
-                    eventHandler.sendEvent(UiEvent.CapacityReached)
                 }
             }
             .onFailure { error ->
@@ -446,6 +448,54 @@ class SocialViewModel(
                 )
             }
     }
+
+    private suspend fun acceptInvitation(inviteId: String, guestUid: String) =
+        runExclusive(inviteId) {
+            val ownerUid = currentUserUid ?: run {
+                eventHandler.sendEvent(
+                    UiEvent.ShowSnackBar(
+                        defaultMessageMapper.toUIText(
+                            AppError.Domain.Unauthorized
+                        )
+                    )
+                )
+                return@runExclusive
+            }
+
+            socialUseCases.checkSocialCircleLimitUseCase(ownerUid, guestUid)
+                .onSuccess { slotAvailable ->
+                    if (slotAvailable) {
+                        socialUseCases.acceptInviteUseCase(inviteId, ownerUid, guestUid)
+                            .onSuccess {
+                                Logger.d("Invitation $inviteId accept successfully")
+                                eventHandler.sendEvent(
+                                    successSnackBar(
+                                        Res.string.social_invite_accepted_success
+                                    )
+                                )
+                                socialUseCases.refreshIncomingInvitesUseCase(ownerUid)
+                                    .onFailure {
+                                        Logger.e(
+                                            "Failed to refresh incoming " +
+                                                "invites after accept: $it"
+                                        )
+                                    }
+                            }
+                            .onFailure { error ->
+                                eventHandler.sendEvent(
+                                    UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
+                                )
+                            }
+                    } else {
+                        eventHandler.sendEvent(UiEvent.CapacityReached)
+                    }
+                }
+                .onFailure { error ->
+                    eventHandler.sendEvent(
+                        UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))
+                    )
+                }
+        }
 
     // The circle list updates itself, invites are deleted on both sides so both lists are reloaded
     private suspend fun removeMember(memberUid: String) = runExclusive(memberUid) {
@@ -456,7 +506,15 @@ class SocialViewModel(
                 eventHandler.sendEvent(successSnackBar(Res.string.social_member_removed_success))
                 refreshInvites(ownerUid)
             }
-            .onFailure { error -> eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))) }
+            .onFailure { error ->
+                eventHandler.sendEvent(
+                    UiEvent.ShowSnackBar(
+                        defaultMessageMapper.toUIText(
+                            error
+                        )
+                    )
+                )
+            }
     }
 
     private suspend fun blockUser(userUid: String) = runExclusive(userUid) {
@@ -467,16 +525,37 @@ class SocialViewModel(
                 eventHandler.sendEvent(successSnackBar(Res.string.social_user_blocked_success))
                 refreshInvites(ownerUid)
             }
-            .onFailure { error -> eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))) }
+            .onFailure { error ->
+                eventHandler.sendEvent(
+                    UiEvent.ShowSnackBar(
+                        defaultMessageMapper.toUIText(
+                            error
+                        )
+                    )
+                )
+            }
     }
 
-    private suspend fun reportUser(userUid: String, reason: ReportReason) = runExclusive(userUid) {
-        val reporterUid = currentUserUid ?: return@runExclusive notifyUnauthorized()
+    private suspend fun reportUser(userUid: String, reason: ReportReason) =
+        runExclusive(userUid) {
+            val reporterUid = currentUserUid ?: return@runExclusive notifyUnauthorized()
 
-        socialUseCases.reportUserUseCase(UserReportDomainModel(reporterUid, userUid, reason))
-            .onSuccess { eventHandler.sendEvent(successSnackBar(Res.string.social_user_reported_success)) }
-            .onFailure { error -> eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error))) }
-    }
+            socialUseCases.reportUserUseCase(
+                UserReportDomainModel(
+                    reporterUid, userUid, reason
+                )
+            )
+                .onSuccess { eventHandler.sendEvent(successSnackBar(Res.string.social_user_reported_success)) }
+                .onFailure { error ->
+                    eventHandler.sendEvent(
+                        UiEvent.ShowSnackBar(
+                            defaultMessageMapper.toUIText(
+                                error
+                            )
+                        )
+                    )
+                }
+        }
 
     private suspend fun refreshInvites(uid: String) {
         socialUseCases.refreshIncomingInvitesUseCase(uid)
@@ -486,10 +565,13 @@ class SocialViewModel(
     }
 
     private suspend fun notifyUnauthorized() {
-        eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(AppError.Domain.Unauthorized)))
+        eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(
+            AppError.Domain.Unauthorized))
+        )
     }
 
-    private fun successSnackBar(message: StringResource) = UiEvent.ShowSnackBar(UIText.Resource(message))
+    private fun successSnackBar(message: StringResource) =
+        UiEvent.ShowSnackBar(UIText.Resource(message))
 
     // One action at a time per invite: a second tap while the first is running is ignored
     private suspend fun runExclusive(inviteId: String, block: suspend () -> Unit) {

@@ -11,7 +11,7 @@ Foundation layer shared by every other module. It also provides network infrastr
 - `DispatcherProvider` abstraction for coroutine dispatchers (testability)
 - `ImageFileManager` for reading/writing image files on device (expect/actual)
 - `DataStoreHelper` / `CreateDataStore` factory for DataStore<Preferences> instances
-- `FirestoreVariables` constants (`FirestoreUsersCollection`, `FirestoreCircleCollection`)
+- `FirestoreVariables` constants (`FIRESTORE_USERS_COLLECTION`, `FIRESTORE_CIRCLE_COLLECTION`)
 - Shared `ValidationResult` and `UseCaseParameters` wrapper types
 - Expose `NetworkConnectivityChecker` — platform-specific check for active network connection (Android: `ConnectivityManager`, iOS: `NetworkReachability`)
 - Provide `safeNetworkCall(connectivityChecker) { ... }` — checks connectivity, runs the block, maps exceptions to `AppError.Network`

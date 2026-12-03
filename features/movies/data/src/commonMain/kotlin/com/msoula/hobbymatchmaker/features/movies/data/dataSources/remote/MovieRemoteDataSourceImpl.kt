@@ -4,9 +4,9 @@ import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
 import com.msoula.hobbymatchmaker.core.common.DispatcherProvider
 import com.msoula.hobbymatchmaker.core.common.Logger
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreUsersCollection
-import com.msoula.hobbymatchmaker.core.common.mapSuccess
 import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_USERS_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.mapSuccess
 import com.msoula.hobbymatchmaker.core.common.onFailure
 import com.msoula.hobbymatchmaker.core.common.safeFirebaseCall
 import com.msoula.hobbymatchmaker.core.common.safeNetworkCall
@@ -60,7 +60,7 @@ class MovieRemoteDataSourceImpl(
         movieId: Long,
         isFavorite: Boolean
     ): AppResult<Unit, AppError> {
-        val userDocument = firestore.collection(FirestoreUsersCollection).document(uuidUser)
+        val userDocument = firestore.collection(FIRESTORE_USERS_COLLECTION).document(uuidUser)
         val favoriteUpdate = mapOf(
             "movies" to if (isFavorite) FieldValue.arrayUnion(movieId) else FieldValue.arrayRemove(movieId)
         )
@@ -82,7 +82,7 @@ class MovieRemoteDataSourceImpl(
     override suspend fun getUserFavoriteMovies(uid: String): AppResult<List<Long>, AppError> =
         safeNetworkCall(connectivityChecker) {
             val snapshot = firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(uid)
                 .get()
 
@@ -97,7 +97,7 @@ class MovieRemoteDataSourceImpl(
     ): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
             firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(uid)
                 .set(mapOf("movies" to FieldValue.arrayUnion(*ids.toTypedArray())), merge = true)
         }

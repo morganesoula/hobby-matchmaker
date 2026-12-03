@@ -10,73 +10,72 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.msoula.hobbymatchmaker.core.common.MAX_SOCIAL_CIRCLE_SIZE
+import com.msoula.hobbymatchmaker.core.common.isIosPlatform
 import com.msoula.hobbymatchmaker.core.design.Res
 import com.msoula.hobbymatchmaker.core.design.atoms.DestructiveConfirmationDialog
 import com.msoula.hobbymatchmaker.core.design.atoms.EmptyStateScreen
+import com.msoula.hobbymatchmaker.core.design.atoms.ErrorStateScreen
 import com.msoula.hobbymatchmaker.core.design.atoms.InfoDialog
 import com.msoula.hobbymatchmaker.core.design.atoms.ReportReasonDialog
-import com.msoula.hobbymatchmaker.core.design.atoms.ErrorStateScreen
 import com.msoula.hobbymatchmaker.core.design.atoms.StateContainer
+import com.msoula.hobbymatchmaker.core.design.cancel
 import com.msoula.hobbymatchmaker.core.design.icons.BootstrapSendCheck
 import com.msoula.hobbymatchmaker.core.design.icons.FeatherInbox
 import com.msoula.hobbymatchmaker.core.design.icons.FontAwesomeUserFriends
 import com.msoula.hobbymatchmaker.core.design.models.EmptyStateConfig
 import com.msoula.hobbymatchmaker.core.design.models.InviteSearchStatus
 import com.msoula.hobbymatchmaker.core.design.models.SocialTab
-import com.msoula.hobbymatchmaker.core.common.MAX_SOCIAL_CIRCLE_SIZE
-import com.msoula.hobbymatchmaker.core.common.isIosPlatform
 import com.msoula.hobbymatchmaker.core.design.organisms.ActiveCircleCard
-import com.msoula.hobbymatchmaker.core.design.organisms.InviteToCircleDialog
 import com.msoula.hobbymatchmaker.core.design.organisms.CircleMembersSection
+import com.msoula.hobbymatchmaker.core.design.organisms.InviteToCircleDialog
 import com.msoula.hobbymatchmaker.core.design.organisms.ReceivedInvitationSection
+import com.msoula.hobbymatchmaker.core.design.organisms.SentInvitationSection
 import com.msoula.hobbymatchmaker.core.design.organisms.SocialHubHeader
 import com.msoula.hobbymatchmaker.core.design.organisms.SocialTabRow
-import com.msoula.hobbymatchmaker.core.design.organisms.SentInvitationSection
-import com.msoula.hobbymatchmaker.core.design.cancel
-import com.msoula.hobbymatchmaker.core.design.social_circle_empty_description
-import com.msoula.hobbymatchmaker.core.design.social_circle_empty_title
+import com.msoula.hobbymatchmaker.core.design.social_active_circle_full
 import com.msoula.hobbymatchmaker.core.design.social_block_dialog_confirm
 import com.msoula.hobbymatchmaker.core.design.social_block_dialog_message
 import com.msoula.hobbymatchmaker.core.design.social_block_dialog_title
+import com.msoula.hobbymatchmaker.core.design.social_circle_empty_description
+import com.msoula.hobbymatchmaker.core.design.social_circle_empty_title
+import com.msoula.hobbymatchmaker.core.design.social_circle_full_dialog_message
+import com.msoula.hobbymatchmaker.core.design.social_decline_dialog_message
+import com.msoula.hobbymatchmaker.core.design.social_decline_dialog_title
+import com.msoula.hobbymatchmaker.core.design.social_dialog_ok
+import com.msoula.hobbymatchmaker.core.design.social_invite_button
+import com.msoula.hobbymatchmaker.core.design.social_received_requests_decline_button_text
+import com.msoula.hobbymatchmaker.core.design.social_received_requests_no_data_description
+import com.msoula.hobbymatchmaker.core.design.social_received_requests_no_data_title
 import com.msoula.hobbymatchmaker.core.design.social_remove_dialog_confirm
 import com.msoula.hobbymatchmaker.core.design.social_remove_dialog_message
 import com.msoula.hobbymatchmaker.core.design.social_remove_dialog_title
 import com.msoula.hobbymatchmaker.core.design.social_report_dialog_confirm
 import com.msoula.hobbymatchmaker.core.design.social_report_dialog_message
 import com.msoula.hobbymatchmaker.core.design.social_report_dialog_title
-import com.msoula.hobbymatchmaker.core.design.social_active_circle_full
-import com.msoula.hobbymatchmaker.core.design.social_circle_full_dialog_message
-import com.msoula.hobbymatchmaker.core.design.social_dialog_ok
-import com.msoula.hobbymatchmaker.core.design.social_invite_button
-import com.msoula.hobbymatchmaker.core.design.social_decline_dialog_message
+import com.msoula.hobbymatchmaker.core.design.social_sent_requests_no_data_description
+import com.msoula.hobbymatchmaker.core.design.social_sent_requests_no_data_title
 import com.msoula.hobbymatchmaker.core.design.social_tab_circle
 import com.msoula.hobbymatchmaker.core.design.social_tab_received
 import com.msoula.hobbymatchmaker.core.design.social_tab_sent
-import com.msoula.hobbymatchmaker.core.design.social_decline_dialog_title
-import com.msoula.hobbymatchmaker.core.design.social_received_requests_decline_button_text
-import com.msoula.hobbymatchmaker.core.design.social_received_requests_no_data_description
-import com.msoula.hobbymatchmaker.core.design.social_received_requests_no_data_title
-import com.msoula.hobbymatchmaker.core.design.social_sent_requests_no_data_description
-import com.msoula.hobbymatchmaker.core.design.social_sent_requests_no_data_title
 import com.msoula.hobbymatchmaker.core.design.templates.SocialLayout
 import com.msoula.hobbymatchmaker.core.design.util.UIText
 import com.msoula.hobbymatchmaker.core.design.util.UiState
 import com.msoula.hobbymatchmaker.features.social.domain.models.ReportReason
-import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toLabelResource
-import com.msoula.hobbymatchmaker.features.social.presentation.models.MemberActionUiModel
-import kotlinx.collections.immutable.toImmutableList
+import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toCircleMembers
 import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toInviteCandidates
-import com.msoula.hobbymatchmaker.features.social.presentation.models.SocialUserSummaryUiModel
-import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toCircleMembers
-import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toCircleMembers
+import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toLabelResource
 import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toReceivedInvitations
 import com.msoula.hobbymatchmaker.features.social.presentation.mappers.toSentInvitations
 import com.msoula.hobbymatchmaker.features.social.presentation.models.CircleMemberUiModel
 import com.msoula.hobbymatchmaker.features.social.presentation.models.InviteUiModel
+import com.msoula.hobbymatchmaker.features.social.presentation.models.MemberActionUiModel
 import com.msoula.hobbymatchmaker.features.social.presentation.models.SocialUiEventModel
+import com.msoula.hobbymatchmaker.features.social.presentation.models.SocialUserSummaryUiModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -99,7 +98,8 @@ fun SocialContent(
 
     // A full circle explains itself instead of hiding the button
     val onInviteClick = {
-        if (circleMembers.size >= MAX_SOCIAL_CIRCLE_SIZE) isCircleFullDialogVisible = true else isInviteDialogVisible = true
+        if (circleMembers.size >= MAX_SOCIAL_CIRCLE_SIZE) isCircleFullDialogVisible = true
+        else isInviteDialogVisible = true
     }
 
     if (isInviteDialogVisible) {
@@ -122,7 +122,10 @@ fun SocialContent(
     if (isCircleFullDialogVisible) {
         InfoDialog(
             title = stringResource(Res.string.social_active_circle_full),
-            message = stringResource(Res.string.social_circle_full_dialog_message, MAX_SOCIAL_CIRCLE_SIZE),
+            message = stringResource(
+                Res.string.social_circle_full_dialog_message,
+                MAX_SOCIAL_CIRCLE_SIZE
+            ),
             buttonText = stringResource(Res.string.social_dialog_ok),
             onDismiss = { isCircleFullDialogVisible = false }
         )
@@ -157,7 +160,10 @@ fun SocialContent(
     val receivedCount = incomingInvites.countOrZero()
     val sentCount = sentInvites.countOrZero()
     val tabs = persistentListOf(
-        SocialTab(stringResource(Res.string.social_tab_circle), "${circleMembers.size}/$MAX_SOCIAL_CIRCLE_SIZE"),
+        SocialTab(
+            stringResource(Res.string.social_tab_circle),
+            "${circleMembers.size}/$MAX_SOCIAL_CIRCLE_SIZE"
+        ),
         SocialTab(stringResource(Res.string.social_tab_received), receivedCount.toString()),
         SocialTab(stringResource(Res.string.social_tab_sent), sentCount.toString())
     )
@@ -192,8 +198,12 @@ fun SocialContent(
                         incomingInvites = incomingInvites,
                         busyInviteIds = busyInviteIds,
                         onDeclineClick = { inviteIdToDecline = it },
-                        onReportClick = { uid, name -> pendingMemberAction = MemberActionUiModel.Report(uid, name) },
-                        onBlockClick = { uid, name -> pendingMemberAction = MemberActionUiModel.Block(uid, name) },
+                        onReportClick = { uid, name ->
+                            pendingMemberAction = MemberActionUiModel.Report(uid, name)
+                        },
+                        onBlockClick = { uid, name ->
+                            pendingMemberAction = MemberActionUiModel.Block(uid, name)
+                        },
                         onEvent = onEvent
                     )
 
@@ -205,9 +215,15 @@ fun SocialContent(
 
                     else -> CircleTabContent(
                         circleMembers = circleMembers,
-                        onRemoveClick = { uid, name -> pendingMemberAction = MemberActionUiModel.Remove(uid, name) },
-                        onReportClick = { uid, name -> pendingMemberAction = MemberActionUiModel.Report(uid, name) },
-                        onBlockClick = { uid, name -> pendingMemberAction = MemberActionUiModel.Block(uid, name) },
+                        onRemoveClick = { uid, name ->
+                            pendingMemberAction = MemberActionUiModel.Remove(uid, name)
+                        },
+                        onReportClick = { uid, name ->
+                            pendingMemberAction = MemberActionUiModel.Report(uid, name)
+                        },
+                        onBlockClick = { uid, name ->
+                            pendingMemberAction = MemberActionUiModel.Block(uid, name)
+                        },
                         onInviteClick = onInviteClick
                     )
                 }
@@ -272,7 +288,9 @@ private fun ReceivedTabContent(
                 config = EmptyStateConfig(
                     icon = FeatherInbox,
                     title = UIText.Resource(Res.string.social_received_requests_no_data_title),
-                    description = UIText.Resource(Res.string.social_received_requests_no_data_description)
+                    description = UIText.Resource(
+                        Res.string.social_received_requests_no_data_description
+                    )
                 )
             )
         },
@@ -311,7 +329,9 @@ private fun SentTabContent(
                 config = EmptyStateConfig(
                     icon = BootstrapSendCheck,
                     title = UIText.Resource(Res.string.social_sent_requests_no_data_title),
-                    description = UIText.Resource(Res.string.social_sent_requests_no_data_description)
+                    description = UIText.Resource(
+                        Res.string.social_sent_requests_no_data_description
+                    )
                 )
             )
         },
@@ -325,8 +345,18 @@ private fun SentTabContent(
         onSuccess = { invites ->
             SentInvitationSection(
                 invites.toSentInvitations(busyInviteIds),
-                onCancelInvitationClick = { id -> onEvent(SocialUiEventModel.OnCancelInvitation(id)) },
-                onDismissInvitationClick = { id -> onEvent(SocialUiEventModel.OnDismissDeclinedInvitation(id)) }
+                onCancelInvitationClick = { id ->
+                    onEvent(
+                        SocialUiEventModel.OnCancelInvitation(id)
+                    )
+                },
+                onDismissInvitationClick = { id ->
+                    onEvent(
+                        SocialUiEventModel.OnDismissDeclinedInvitation(
+                            id
+                        )
+                    )
+                }
             )
         }
     )
@@ -368,7 +398,14 @@ internal fun MemberActionDialog(
                 confirmButtonText = stringResource(Res.string.social_report_dialog_confirm),
                 cancelButtonText = stringResource(Res.string.cancel),
                 onDismiss = onDismiss,
-                onConfirm = { index -> onEvent(SocialUiEventModel.OnReportUser(action.uid, reasons[index])) }
+                onConfirm = { index ->
+                    onEvent(
+                        SocialUiEventModel.OnReportUser(
+                            action.uid,
+                            reasons[index]
+                        )
+                    )
+                }
             )
         }
     }

@@ -4,15 +4,15 @@ import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
 import com.msoula.hobbymatchmaker.core.common.Logger
 import com.msoula.hobbymatchmaker.core.common.MAX_SOCIAL_CIRCLE_SIZE
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreBlockedCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreCircleCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestorePseudosCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreReportsCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreSocialInvitesCollection
-import com.msoula.hobbymatchmaker.core.common.data.FirestoreUsersCollection
+import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_BLOCKED_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_CIRCLE_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_PSEUDOS_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_REPORTS_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_SOCIAL_INVITES_COLLECTION
+import com.msoula.hobbymatchmaker.core.common.data.FIRESTORE_USERS_COLLECTION
 import com.msoula.hobbymatchmaker.core.common.flatMap
 import com.msoula.hobbymatchmaker.core.common.mapSuccess
-import com.msoula.hobbymatchmaker.core.common.NetworkConnectivityChecker
 import com.msoula.hobbymatchmaker.core.common.safeNetworkCall
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.mappers.toInviteStatusData
 import com.msoula.hobbymatchmaker.features.social.data.dataSources.remote.models.BlockedUserRemoteDataModel
@@ -59,7 +59,7 @@ class SocialRemoteDataSourceImpl(
 
             val documents = try {
                 val startAtFieldValues = firestore
-                    .collection(FirestoreUsersCollection)
+                    .collection(FIRESTORE_USERS_COLLECTION)
                     .orderBy("information.pseudoLowercase", Direction.ASCENDING)
                     .startAtFieldValues {
                         arrayOf<Any?>(searchTerm)
@@ -79,8 +79,8 @@ class SocialRemoteDataSourceImpl(
 
             // People already in the circle or blocked by the user are not suggested
             val excludedUids = ownerUid?.let { uid ->
-                val ownerRef = firestore.collection(FirestoreUsersCollection).document(uid)
-                val circleUids = ownerRef.collection(FirestoreCircleCollection).get().documents.map { it.id }
+                val ownerRef = firestore.collection(FIRESTORE_USERS_COLLECTION).document(uid)
+                val circleUids = ownerRef.collection(FIRESTORE_CIRCLE_COLLECTION).get().documents.map { it.id }
                 circleUids.toSet() + blockedUidsOnce(uid)
             }.orEmpty()
 
@@ -120,9 +120,9 @@ class SocialRemoteDataSourceImpl(
 
     override fun observeSocialCircle(uid: String): Flow<List<SocialCircleEntryRemoteDataModel>> =
         firestore
-            .collection(FirestoreUsersCollection)
+            .collection(FIRESTORE_USERS_COLLECTION)
             .document(uid)
-            .collection(FirestoreCircleCollection)
+            .collection(FIRESTORE_CIRCLE_COLLECTION)
             .snapshots
             .map { querySnapshot ->
                 querySnapshot.documents.map { document ->
@@ -142,7 +142,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun sendInvite(inviteDataModel: InviteDataModel): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
             val inviteId = "${inviteDataModel.fromUid}_${inviteDataModel.toPseudo}"
-            val inviteRef = firestore.collection(FirestoreSocialInvitesCollection).document(inviteId)
+            val inviteRef = firestore.collection(FIRESTORE_SOCIAL_INVITES_COLLECTION).document(inviteId)
             val existing = inviteRef.get()
             val blockedBy = if (existing.exists) existing.sendBlockingError() else null
 
@@ -190,7 +190,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun refreshIncomingInvites(ownerUid: String): AppResult<IncomingInvitesSnapshot, AppError> =
         safeNetworkCall(connectivityChecker) {
             val userSnapshot = firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(ownerUid)
                 .get()
 
@@ -198,7 +198,7 @@ class SocialRemoteDataSourceImpl(
                 ?: return@safeNetworkCall IncomingInvitesSnapshot(toPseudo = null, invites = emptyList())
 
             val documents = firestore
-                .collection(FirestoreSocialInvitesCollection)
+                .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                 .where { "toPseudo" equalTo pseudo }
                 .where { "status" equalTo InviteStatusData.PENDING }
                 .get()
@@ -235,7 +235,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun refreshSentInvites(ownerUid: String): AppResult<List<InviteDataModel>, AppError> =
         safeNetworkCall(connectivityChecker) {
             val documents = firestore
-                .collection(FirestoreSocialInvitesCollection)
+                .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                 .where { "fromUid" equalTo ownerUid }
                 .get()
                 .documents
@@ -266,7 +266,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun resolveUidByPseudo(pseudo: String): AppResult<String?, AppError> =
         safeNetworkCall(connectivityChecker) {
             val reservation = firestore
-                .collection(FirestorePseudosCollection)
+                .collection(FIRESTORE_PSEUDOS_COLLECTION)
                 .document(pseudo.trim().lowercase())
                 .get()
             if (reservation.exists) reservation.get<String?>("uid") else null
@@ -280,7 +280,7 @@ class SocialRemoteDataSourceImpl(
     @OptIn(ExperimentalTime::class, ExperimentalCoroutinesApi::class)
     private fun observeIncomingInviteDocuments(ownerUid: String): Flow<List<InviteDataModel>> =
         firestore
-            .collection(FirestoreUsersCollection)
+            .collection(FIRESTORE_USERS_COLLECTION)
             .document(ownerUid)
             .snapshots
             .flatMapLatest { userSnapshot ->
@@ -292,7 +292,7 @@ class SocialRemoteDataSourceImpl(
                 }
 
                 firestore
-                    .collection(FirestoreSocialInvitesCollection)
+                    .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                     .where { "toPseudo" equalTo pseudo }
                     .where { "status" equalTo InviteStatusData.PENDING }
                     .snapshots
@@ -328,7 +328,7 @@ class SocialRemoteDataSourceImpl(
     @OptIn(ExperimentalTime::class)
     override fun observeSentInvites(ownerUid: String): Flow<List<InviteDataModel>> =
         firestore
-            .collection(FirestoreSocialInvitesCollection)
+            .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
             .where { "fromUid" equalTo ownerUid }
             .snapshots
             .map { querySnapshot ->
@@ -363,7 +363,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun markInviteAsAccepted(inviteId: String): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
             val inviteRef = firestore
-                .collection(FirestoreSocialInvitesCollection)
+                .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                 .document(inviteId)
 
             firestore.runTransaction {
@@ -374,7 +374,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun markInviteAsDeclined(inviteId: String): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
             firestore
-                .collection(FirestoreSocialInvitesCollection)
+                .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                 .document(inviteId)
                 .update(
                     "status" to InviteStatusData.DECLINED,
@@ -386,7 +386,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun dismissDeclinedInvitation(inviteId: String): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
             firestore
-                .collection(FirestoreSocialInvitesCollection)
+                .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                 .document(inviteId)
                 .update("senderDismissed" to true)
         }
@@ -394,7 +394,7 @@ class SocialRemoteDataSourceImpl(
     override suspend fun cancelInvitation(inviteId: String): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
             firestore
-                .collection(FirestoreSocialInvitesCollection)
+                .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                 .document(inviteId)
                 .delete()
         }
@@ -402,9 +402,9 @@ class SocialRemoteDataSourceImpl(
     override suspend fun addToSocialCircle(socialCircleMemberDataModel: SocialCircleMemberRemoteDataModel): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
             firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(socialCircleMemberDataModel.ownerUid)
-                .collection(FirestoreCircleCollection)
+                .collection(FIRESTORE_CIRCLE_COLLECTION)
                 .document(socialCircleMemberDataModel.uid)
                 .set(
                     mapOf(
@@ -461,7 +461,7 @@ class SocialRemoteDataSourceImpl(
 
     override suspend fun reportUser(report: UserReportRemoteDataModel): AppResult<Unit, AppError> =
         safeNetworkCall(connectivityChecker) {
-            firestore.collection(FirestoreReportsCollection).add(
+            firestore.collection(FIRESTORE_REPORTS_COLLECTION).add(
                 buildMap {
                     put("reporterUid", report.reporterUid)
                     put("reportedUid", report.reportedUid)
@@ -474,7 +474,7 @@ class SocialRemoteDataSourceImpl(
         }
 
     private fun blockedCollection(ownerUid: String) =
-        firestore.collection(FirestoreUsersCollection).document(ownerUid).collection(FirestoreBlockedCollection)
+        firestore.collection(FIRESTORE_USERS_COLLECTION).document(ownerUid).collection(FIRESTORE_BLOCKED_COLLECTION)
 
     // A failed check keeps the person listed: the invite rule still refuses blocked senders
     private suspend fun hasBlocked(blockerUid: String, blockedUid: String): Boolean =
@@ -492,15 +492,15 @@ class SocialRemoteDataSourceImpl(
         blockedCollection(ownerUid).snapshots.map { snapshot -> snapshot.documents.map { it.id }.toSet() }
 
     private suspend fun pseudoOf(uid: String): String? =
-        firestore.collection(FirestoreUsersCollection).document(uid).get().get<String?>("information.pseudo")
+        firestore.collection(FIRESTORE_USERS_COLLECTION).document(uid).get().get<String?>("information.pseudo")
 
     /**
      * Everything that ties two users together: both circle entries and the invites sent in either
      * direction, so that either of them can invite the other again later.
      */
     private suspend fun findRelationship(ownerUid: String, memberUid: String): Relationship {
-        val usersCollection = firestore.collection(FirestoreUsersCollection)
-        val invitesCollection = firestore.collection(FirestoreSocialInvitesCollection)
+        val usersCollection = firestore.collection(FIRESTORE_USERS_COLLECTION)
+        val invitesCollection = firestore.collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
         val ownerPseudo = pseudoOf(ownerUid)
         val memberPseudo = pseudoOf(memberUid)
 
@@ -515,8 +515,8 @@ class SocialRemoteDataSourceImpl(
             }.orEmpty()
 
         val circleEntries = listOf(
-            usersCollection.document(ownerUid).collection(FirestoreCircleCollection).document(memberUid),
-            usersCollection.document(memberUid).collection(FirestoreCircleCollection).document(ownerUid)
+            usersCollection.document(ownerUid).collection(FIRESTORE_CIRCLE_COLLECTION).document(memberUid),
+            usersCollection.document(memberUid).collection(FIRESTORE_CIRCLE_COLLECTION).document(ownerUid)
         )
 
         return Relationship(
@@ -535,19 +535,19 @@ class SocialRemoteDataSourceImpl(
         safeNetworkCall(connectivityChecker) {
             firestore.runTransaction {
                 val inviteRef = firestore
-                    .collection(FirestoreSocialInvitesCollection)
+                    .collection(FIRESTORE_SOCIAL_INVITES_COLLECTION)
                     .document(inviteId)
 
                 val ownerCircleRef = firestore
-                    .collection(FirestoreUsersCollection)
+                    .collection(FIRESTORE_USERS_COLLECTION)
                     .document(memberAddedToOwnerCircle.ownerUid)
-                    .collection(FirestoreCircleCollection)
+                    .collection(FIRESTORE_CIRCLE_COLLECTION)
                     .document(memberAddedToOwnerCircle.uid)
 
                 val memberCircleRef = firestore
-                    .collection(FirestoreUsersCollection)
+                    .collection(FIRESTORE_USERS_COLLECTION)
                     .document(ownerAddedToMemberCircle.ownerUid)
-                    .collection(FirestoreCircleCollection)
+                    .collection(FIRESTORE_CIRCLE_COLLECTION)
                     .document(ownerAddedToMemberCircle.uid)
 
                 updateFields(inviteRef) { "status" to InviteStatusData.ACCEPTED }
@@ -586,7 +586,7 @@ class SocialRemoteDataSourceImpl(
     ): AppResult<Boolean, AppError> =
         safeNetworkCall(connectivityChecker) {
             val ownerLibrary = firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(ownerUid)
             val ownerDocument = ownerLibrary.get()
 
@@ -595,7 +595,7 @@ class SocialRemoteDataSourceImpl(
             }
 
             val memberLibrary = firestore
-                .collection(FirestoreUsersCollection)
+                .collection(FIRESTORE_USERS_COLLECTION)
                 .document(invitingMemberUid)
             val memberDocument = memberLibrary.get()
 
@@ -604,11 +604,11 @@ class SocialRemoteDataSourceImpl(
             }
 
             val ownerCircle = ownerLibrary
-                .collection(FirestoreCircleCollection)
+                .collection(FIRESTORE_CIRCLE_COLLECTION)
                 .get()
                 .documents
             val memberCircle = memberLibrary
-                .collection(FirestoreCircleCollection)
+                .collection(FIRESTORE_CIRCLE_COLLECTION)
                 .get()
                 .documents
             ownerCircle.size < MAX_SOCIAL_CIRCLE_SIZE && memberCircle.size < MAX_SOCIAL_CIRCLE_SIZE
@@ -630,9 +630,9 @@ class SocialRemoteDataSourceImpl(
                 // Liking a movie the member already likes creates a match on both sides
                 val isNewMatch = isFavorite && entry.moviesLiked?.contains(movieId) == true
                 val ownerEntryInMemberCircle = firestore
-                    .collection(FirestoreUsersCollection)
+                    .collection(FIRESTORE_USERS_COLLECTION)
                     .document(entry.memberUid)
-                    .collection(FirestoreCircleCollection)
+                    .collection(FIRESTORE_CIRCLE_COLLECTION)
                     .document(ownerUid)
 
                 ownerEntryInMemberCircle.set(
@@ -647,9 +647,9 @@ class SocialRemoteDataSourceImpl(
 
                 if (isNewMatch) {
                     firestore
-                        .collection(FirestoreUsersCollection)
+                        .collection(FIRESTORE_USERS_COLLECTION)
                         .document(ownerUid)
-                        .collection(FirestoreCircleCollection)
+                        .collection(FIRESTORE_CIRCLE_COLLECTION)
                         .document(entry.memberUid)
                         .set(mapOf("lastMatchAt" to now), merge = true)
                 }

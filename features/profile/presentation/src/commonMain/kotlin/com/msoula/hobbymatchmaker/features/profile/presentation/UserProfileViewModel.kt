@@ -2,18 +2,17 @@ package com.msoula.hobbymatchmaker.features.profile.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.msoula.hobbymatchmaker.core.common.AppError
 import com.msoula.hobbymatchmaker.core.common.AppResult
 import com.msoula.hobbymatchmaker.core.common.Logger
-import com.msoula.hobbymatchmaker.core.common.toGenericAppError
 import com.msoula.hobbymatchmaker.core.common.onFailure
 import com.msoula.hobbymatchmaker.core.common.onSuccess
+import com.msoula.hobbymatchmaker.core.common.toGenericAppError
 import com.msoula.hobbymatchmaker.core.design.Res
 import com.msoula.hobbymatchmaker.core.design.profile_sync_failed
 import com.msoula.hobbymatchmaker.core.design.profile_updated_message
-import com.msoula.hobbymatchmaker.core.design.util.UIText
 import com.msoula.hobbymatchmaker.core.design.util.ErrorMessageMapper
 import com.msoula.hobbymatchmaker.core.design.util.EventHandler
+import com.msoula.hobbymatchmaker.core.design.util.UIText
 import com.msoula.hobbymatchmaker.core.design.util.UiEvent
 import com.msoula.hobbymatchmaker.core.session.domain.models.SessionState
 import com.msoula.hobbymatchmaker.core.session.domain.useCases.ObserveSessionStateUseCase
@@ -32,8 +31,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -74,7 +71,11 @@ class UserProfileViewModel(
         field = MutableStateFlow(false)
 
     // True only while editing and something differs from what was on screen when editing started
-    val isDirty: StateFlow<Boolean> = combine(isEditMode, editableProfile, originalProfile) { editing, editable, original ->
+    val isDirty: StateFlow<Boolean> = combine(
+        isEditMode,
+        editableProfile,
+        originalProfile
+    ) { editing, editable, original ->
         editing && editable != original
     }.stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -98,7 +99,9 @@ class UserProfileViewModel(
                 .flatMapLatest { session ->
                     when (session) {
                         is SessionState.Guest -> flowOf(UserProfileUiStateModel.Guest)
-                        is SessionState.Authenticated -> userProfileInteractor.observeCurrentUser(session.uid)
+                        is SessionState.Authenticated -> userProfileInteractor.observeCurrentUser(
+                            session.uid
+                        )
                             .map { profile ->
                                 profile?.let { UserProfileUiStateModel.Success(it) }
                                     ?: UserProfileUiStateModel.Loading
@@ -110,7 +113,9 @@ class UserProfileViewModel(
                 .catch { error ->
                     Logger.e("Failed to observe profile: ${error.message}")
                     screenState.update {
-                        UserProfileUiStateModel.Error(defaultMessageMapper.toUIText(error.toGenericAppError()))
+                        UserProfileUiStateModel.Error(
+                            defaultMessageMapper.toUIText(error.toGenericAppError())
+                        )
                     }
                 }
                 .collect { state ->
@@ -178,7 +183,13 @@ class UserProfileViewModel(
                         is AppResult.Success -> toSave = toSave.copy(avatarUrl = upload.data)
                         is AppResult.Failure -> {
                             // Stay in edit mode: nothing was saved, the user can retry or cancel
-                            eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(upload.error)))
+                            eventHandler.sendEvent(
+                                UiEvent.ShowSnackBar(
+                                    defaultMessageMapper.toUIText(
+                                        upload.error
+                                    )
+                                )
+                            )
                             return@launch
                         }
                     }
@@ -193,20 +204,34 @@ class UserProfileViewModel(
 
                         // Close edit mode first: the screen shows snackbars one after the other
                         eventHandler.sendEvent(UiEvent.OnDataReady("profile_updated"))
-                        eventHandler.sendEvent(UiEvent.ShowSnackBar(UIText.Resource(Res.string.profile_updated_message)))
+                        eventHandler.sendEvent(
+                            UiEvent.ShowSnackBar(
+                                UIText.Resource(
+                                    Res.string.profile_updated_message
+                                )
+                            )
+                        )
 
                         launch {
                             syncUserUseCase(domainModel)
                                 .onFailure {
                                     Logger.e("Failed to sync profile remotely - $uid")
                                     eventHandler.sendEvent(
-                                        UiEvent.ShowSnackBar(UIText.Resource(Res.string.profile_sync_failed))
+                                        UiEvent.ShowSnackBar(
+                                            UIText.Resource(Res.string.profile_sync_failed)
+                                        )
                                     )
                                 }
                         }
                     }
                     .onFailure { error ->
-                        eventHandler.sendEvent(UiEvent.ShowSnackBar(defaultMessageMapper.toUIText(error)))
+                        eventHandler.sendEvent(
+                            UiEvent.ShowSnackBar(
+                                defaultMessageMapper.toUIText(
+                                    error
+                                )
+                            )
+                        )
                     }
             } finally {
                 isSaving.update { false }
