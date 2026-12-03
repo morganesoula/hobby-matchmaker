@@ -8,7 +8,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
-import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.msoula.hobbymatchmaker.core.common.AppError
@@ -41,29 +41,18 @@ class AndroidGoogleUIClient(
     override suspend fun getGoogleCredentials(): AppResult<AuthCredential?, AppError> {
         return withContext(dispatcherProvider.io) {
             try {
-                val response = launchGetCredential()
-                response?.let {
-                    when (val result = handleSignIn(it)) {
-                        is AppResult.Success -> AppResult.Success(result.data.first)
-                        is AppResult.Failure -> AppResult.Failure(result.error)
-                    }
-                } ?: AppResult.Failure(AppError.Authentication.InvalidCredentials)
+                val response = credentialManager.getCredential(request = request, context = context)
+                when (val result = handleSignIn(response)) {
+                    is AppResult.Success -> AppResult.Success(result.data.first)
+                    is AppResult.Failure -> AppResult.Failure(result.error)
+                }
+            } catch (e: GetCredentialCancellationException) {
+                // The user closed the Google sheet: not an error, the screen shows nothing
+                AppResult.Failure(AppError.Authentication.Canceled)
             } catch (e: Exception) {
                 Log.e("HMM", "Error getting credential: $e")
                 AppResult.Failure(AppError.Authentication.InvalidCredentials)
             }
-        }
-    }
-
-    private suspend fun launchGetCredential(): GetCredentialResponse? {
-        return try {
-            credentialManager.getCredential(
-                request = request,
-                context = context
-            )
-        } catch (e: GetCredentialException) {
-            Log.e("HMM", "Error getting credential: $e")
-            null
         }
     }
 
